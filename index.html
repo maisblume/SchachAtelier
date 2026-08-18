@@ -4,15 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>Schach</title>
-<meta name="description" content="Schach-App mit Turnierpartie, Chess960, Kinder-Modus und Taktiktrainer.">
-<meta name="theme-color" content="#12132a">
-<link rel="manifest" href="./manifest.json">
-<link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png">
-<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
-<link rel="apple-touch-icon" href="./icon-apple-touch.png">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Schach">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Syne:wght@600;700;800&family=JetBrains+Mono:wght@500;700&family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
@@ -1506,6 +1497,23 @@ function coachMoveLabel(game, move) {
   return sqName(move.from.r, move.from.c) + '–' + sqName(move.to.r, move.to.c);
 }
 
+// Returns an independent copy of the current position (classic/960/kids
+// only — these always start from a known standard/960-seeded setup, so
+// replaying the move history reproduces the exact position). Used whenever
+// we hand a position off to an async analysis: the real game can keep
+// moving forward while the analysis is still running, and this snapshot
+// guarantees the analysis stays correct for the position it was asked
+// about instead of silently racing against the live game state.
+function cloneGameForAnalysis(game) {
+  const fresh = game.chess960
+    ? new ChessGame({ chess960: true, seed: state.posSeed })
+    : new ChessGame({ chess960: false });
+  for (const m of game.history) {
+    fresh.move({ from: m.from, to: m.to, castle: m.castle, promoteTo: m.promoteTo });
+  }
+  return fresh;
+}
+
 async function refreshCoachForPlayerTurn() {
   const suggestBox = document.getElementById('coachSuggestionBox');
   if (!(state.mode === 'classic' || state.mode === '960' || state.mode === 'kids') || (!state.coachSuggest && !state.coachEvaluate)) {
@@ -1523,7 +1531,7 @@ async function refreshCoachForPlayerTurn() {
     suggestBox.textContent = kidsMode ? '🧙‍♂️ Der Zauberer überlegt …' : '💡 Denke nach …';
     suggestBox.classList.add('show');
   }
-  const analysis = await getCoachAnalysis(g);
+  const analysis = await getCoachAnalysis(cloneGameForAnalysis(g));
   if (!analysis || state.game !== g || g.turn !== state.playerColor) return; // position changed meanwhile
   state._coachBaseline = analysis;
   if (state.coachSuggest) {
@@ -1558,7 +1566,7 @@ async function evaluatePlayerMove(baseline) {
   const kidsMode = state.mode === 'kids';
   box.className = 'opening-feedback show hint';
   box.textContent = kidsMode ? '🌟 Schauen wir mal …' : '📈 Bewerte deinen Zug …';
-  const afterAnalysis = await getCoachAnalysis(state.game); // side to move now is the opponent
+  const afterAnalysis = await getCoachAnalysis(cloneGameForAnalysis(state.game)); // side to move now is the opponent
   const afterScoreForMover = afterAnalysis ? -afterAnalysis.score : 0; // flip to the player's own perspective
   const swing = afterScoreForMover - baseline.score;
   const verdict = classifyCoachSwing(swing);
@@ -2819,7 +2827,16 @@ function commitMove(move) {
   const g = state.game;
   const playedFrom = move.from, playedTo = move.to;
   const wasCapture = !!move.capture;
-  const coachBaseline = state._coachBaseline;
+  const needsCoach = (state.mode === 'classic' || state.mode === '960' || state.mode === 'kids') && state.coachEvaluate;
+  // If the background baseline analysis hasn't finished yet (e.g. the player
+  // moved quickly, which is common since nothing visible changes while only
+  // "Zugbewertung" is on), compute one now from a frozen snapshot of the
+  // position exactly as it was before this move — so the evaluation is
+  // never silently skipped.
+  const coachBaselinePromise = needsCoach
+    ? (state._coachBaseline ? Promise.resolve(state._coachBaseline) : getCoachAnalysis(cloneGameForAnalysis(g)))
+    : null;
+
   g.move({ from: move.from, to: move.to, castle: move.castle, promoteTo: move.promoteTo });
   state.lastMove = { from: playedFrom, to: playedTo };
   state.reviewIndex = null;
@@ -2836,8 +2853,11 @@ function commitMove(move) {
   render();
   checkSituationTips();
 
-  if ((state.mode === 'classic' || state.mode === '960' || state.mode === 'kids') && state.coachEvaluate && coachBaseline) {
-    evaluatePlayerMove(coachBaseline);
+  if (needsCoach) {
+    const evalBox = document.getElementById('coachEvalBox');
+    evalBox.className = 'opening-feedback show hint';
+    evalBox.textContent = state.mode === 'kids' ? '🌟 Schauen wir mal …' : '📈 Bewerte deinen Zug …';
+    coachBaselinePromise.then((baseline) => { if (baseline) evaluatePlayerMove(baseline); });
   } else {
     document.getElementById('coachEvalBox').classList.remove('show');
   }
@@ -3425,13 +3445,6 @@ document.querySelectorAll('#openingHelpRow .diff-btn').forEach(btn => {
 
 if (!loadGame()) newGame('classic');
 
-</script>
-<script>
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js').catch(() => { /* offline caching unavailable — app still works online */ });
-    });
-  }
 </script>
 </body>
 </html>
