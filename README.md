@@ -35,6 +35,12 @@ Die starke Schach-KI (Stockfish, ab Schwierigkeit "Fortgeschritten") wird **zur 
 
 Näheres dazu steht in `THIRD-PARTY-NOTICES.md` (falls aus einem früheren Paket noch vorhanden) — Stockfish steht unter der GPL-3.0-Lizenz.
 
+## App aktualisieren
+
+Die App ist so eingestellt, dass sie bei bestehender Internetverbindung **immer automatisch die neueste hochgeladene Version lädt** — du musst sie nie neu installieren. Einfach die geänderten Dateien in GitHub hochladen (z. B. eine aktualisierte `index.html`), dann die App einmal neu öffnen bzw. den Ladebildschirm einmal neu aufrufen — fertig.
+
+Nur wenn du **offline** bist, zeigt die App den zuletzt gespeicherten Stand an (Offline-Rückfallebene über den Service Worker).
+
 ## Testen vor dem Upload
 
 Die App lässt sich auch lokal testen: `index.html` einfach im Browser öffnen. Für den Service Worker (Offline-Funktion) und manche Sicherheitsfeatures ist allerdings ein echter Webserver (wie GitHub Pages) zuverlässiger als das direkte Öffnen der Datei — beim lokalen Öffnen kann es sein, dass der Service Worker nicht aktiviert wird, das ist normal und kein Fehler.

@@ -26,23 +26,24 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
+// Network-first for same-origin app files: while you're online, you always
+// get the latest uploaded version -- no need to remember bumping CACHE_NAME
+// after every change. The cached copy is only used as a fallback when
+// there's no network connection. Third-party requests (Stockfish CDN) are
+// left alone entirely.
 self.addEventListener('fetch', (event) => {
-  // Only handle same-origin requests (the app shell). Everything else —
-  // in particular the Stockfish CDN files — is left to the network as
-  // usual, since caching a third-party engine here isn't the goal.
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      if (cached) return cached;
-      return fetch(event.request).then((response) => {
+    fetch(event.request)
+      .then((response) => {
         if (response && response.status === 200) {
           const clone = response.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
         }
         return response;
-      }).catch(() => cached);
-    })
+      })
+      .catch(() => caches.match(event.request))
   );
 });
