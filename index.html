@@ -1239,6 +1239,13 @@ class StockfishEngine {
     this._readyReject = null;
     this._moveResolve = null;
     this._multipvCandidates = {};
+    // Stockfish can only sensibly answer one "position + go" request at a
+    // time. The coach (suggestion/evaluation) and the actual opponent move
+    // can both want an analysis around the same moment, so every call to
+    // getBestMoveUCI is chained onto this queue instead of firing directly
+    // — otherwise two overlapping calls clobber each other's callback and
+    // one of them simply never resolves (the app looks stuck "thinking").
+    this._queue = Promise.resolve();
   }
 
   async init(baseUrl) {
@@ -1291,7 +1298,16 @@ class StockfishEngine {
     }
   }
 
-  async getBestMoveUCI(fen, { skill, movetime, chess960, multiPV }) {
+  getBestMoveUCI(fen, opts) {
+    // Chain this request onto the queue so it only runs once any previous
+    // request has fully finished — never concurrently with another.
+    const run = () => this._getBestMoveUCIInner(fen, opts);
+    const result = this._queue.then(run, run);
+    this._queue = result.then(() => {}, () => {}); // keep the chain alive even if a request fails
+    return result;
+  }
+
+  async _getBestMoveUCIInner(fen, { skill, movetime, chess960, multiPV }) {
     this.sf.postMessage('setoption name UCI_Chess960 value ' + (chess960 ? 'true' : 'false'));
     this.sf.postMessage('setoption name Skill Level value ' + skill);
     this.sf.postMessage('setoption name MultiPV value ' + (multiPV || 1));
@@ -1300,6 +1316,11 @@ class StockfishEngine {
     const best = await new Promise((resolve) => {
       this._moveResolve = resolve;
       this.sf.postMessage('go movetime ' + movetime);
+      // Safety net: if "bestmove" never arrives for some reason, don't let
+      // this request (and therefore the whole queue behind it) hang forever.
+      setTimeout(() => {
+        if (this._moveResolve === resolve) { this._moveResolve = null; resolve('(none)'); }
+      }, movetime + 4000);
     });
     return { best, candidates: this._multipvCandidates };
   }
