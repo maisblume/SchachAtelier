@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>Schach</title>
-<meta name="description" content="Schach-App mit Turnierpartie, Chess960, Kinder-Modus und Taktiktrainer.">
+<meta name="description" content="Schach-App mit Turnierpartie, Chess960, Blitzschach und Taktiktrainer.">
 <meta name="theme-color" content="#12132a">
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png">
@@ -102,7 +102,6 @@ body {
   opacity: 0.5;
 }
 .diff-btn.active { opacity: 1; }
-#kidsHelpRow .diff-btn { font-size: 11px; }
 
 /* ---- Board ---- */
 .board-row { display: flex; gap: 8px; align-items: stretch; margin-bottom: 4px; }
@@ -278,6 +277,8 @@ body.theme-classic .opening-feedback.correct { background: #2e4a2e; color: #cdee
 body.theme-classic .opening-feedback.hint { background: #3a2c1e; color: #e8d9bd; }
 body.theme-classic .opening-move-hint { color: #b08d57; }
 body.theme-classic .coach-tip { background: #3a2c1e; color: #e8d9bd; border: 1px solid #6b5230; }
+body.theme-classic .clock-box { background: #3a2c1e; color: #e8d9bd; }
+body.theme-classic .clock-box.clock-active { background: #b08d57; color: #241b13; }
 body.theme-classic .branch-title { color: #cbb896; }
 
 /* ================= THEME: Chess960 ================= */
@@ -307,49 +308,25 @@ body.theme-960 .promo-btn { background: #23255a; color: #eef0ff; }
 body.theme-960 .pos960-input input { background: #23255a; color: #eef0ff; }
 .pos-index { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #7ce8e0; text-align: center; margin-bottom: 8px; }
 
-/* ================= THEME: Kids (Pastell, kräftiger) ================= */
-body.theme-kids { background: #f0dfd0; color: #3f3038; }
-body.theme-kids .tab { background: #e9d4c3; color: #6b5560; border: 2px solid #d9bfa8; font-family: 'Nunito', sans-serif; }
-body.theme-kids .tab.active { background: #e8899e; color: #fff; border-color: #e8899e; }
-body.theme-kids .title { font-family: 'Fredoka', sans-serif; font-weight: 600; color: #3f3038; }
-body.theme-kids .subtitle { font-family: 'Nunito', sans-serif; font-weight: 700; color: #6b5560; }
-body.theme-kids .status-bar { background: #e9d4c3; border: 2px solid #d9bfa8; color: #3f3038; font-family: 'Nunito', sans-serif; }
-body.theme-kids .move-history { background: #fff; border: 2px solid #d9bfa8; color: #5a4a2f; }
-body.theme-kids .hist-num { color: #e8899e; }
-body.theme-kids .board { border: 3px solid #3f3038; }
-body.theme-kids .sq:nth-child(16n+1), body.theme-kids .sq:nth-child(16n+3), body.theme-kids .sq:nth-child(16n+5), body.theme-kids .sq:nth-child(16n+7),
-body.theme-kids .sq:nth-child(16n+10), body.theme-kids .sq:nth-child(16n+12), body.theme-kids .sq:nth-child(16n+14), body.theme-kids .sq:nth-child(16n+16) { background: #ffd28a; }
-body.theme-kids .sq:nth-child(16n+2), body.theme-kids .sq:nth-child(16n+4), body.theme-kids .sq:nth-child(16n+6), body.theme-kids .sq:nth-child(16n+8),
-body.theme-kids .sq:nth-child(16n+9), body.theme-kids .sq:nth-child(16n+11), body.theme-kids .sq:nth-child(16n+13), body.theme-kids .sq:nth-child(16n+15) { background: #6bc4b6; }
-body.theme-kids .sq.selected { outline-color: #e8899e; }
-body.theme-kids .sq .hint { background: #4a7fb5; }
-body.theme-kids .sq .hint.capture { border-color: #e8899e; }
-body.theme-kids .sq.threatened::after { border-color: #e0522e; }
-body.theme-kids .btn { background: #e8899e; color: #fff; font-family: 'Fredoka', sans-serif; }
-body.theme-kids .btn.secondary { background: #e9d4c3; color: #6b5560; border: 2px solid #d9bfa8; }
-body.theme-kids .modal { background: #f0dfd0; color: #3f3038; border: 3px solid #3f3038; }
-body.theme-kids .promo-btn { background: #ffd28a; }
-body.theme-kids .coach-tip { background: #fff; border: 2px dashed #a8c9e0; color: #3f3038; }
-body.theme-kids .opening-feedback.correct { background: #d7f0c2; color: #3f3038; }
-body.theme-kids .opening-feedback.hint { background: #fff2d6; color: #3f3038; }
-
-/* ---- Kids mode: larger touch targets and text for smaller hands/eyes ---- */
-body.theme-kids .app { max-width: 560px; }
-body.theme-kids .sq { font-size: clamp(30px, 10vw, 52px); }
-body.theme-kids .title { font-size: 30px; padding: 0 34px; }
-body.theme-kids .subtitle { font-size: 14px; }
-body.theme-kids .tab { padding: 13px 4px; font-size: 12.5px; }
-body.theme-kids .btn { padding: 16px; font-size: 16px; }
-body.theme-kids .diff-btn { padding: 12px 6px; font-size: 13px; }
-body.theme-kids .status-bar { padding: 14px; font-size: 16px; }
-body.theme-kids .coord-label { font-size: 12px; }
-body.theme-kids .captured-row { font-size: 24px; }
-body.theme-kids .kids-tip { font-size: 15px; padding: 12px 14px; }
-body.theme-kids .opening-move-hint { font-size: 15px; }
-.kids-tip { background:#fff; border: 2px dashed #f0b8c5; border-radius: 12px; padding: 10px 12px; font-size: 13px; margin-bottom: 12px; font-family:'Nunito',sans-serif; font-weight:600; display:none; }
 .coach-tip { border-radius: 10px; padding: 10px 12px; font-size: 13px; margin-bottom: 10px; font-weight: 600; display: none; }
 .coach-tip.show { display: block; }
-.kids-tip.show { display:block; }
+
+/* ---- Blitz clock ---- */
+.clock-row { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.clock-box {
+  flex: 1;
+  text-align: center;
+  padding: 10px;
+  border-radius: 10px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 22px;
+  font-weight: 700;
+  opacity: 0.55;
+  transition: opacity 0.2s ease;
+}
+.clock-box.clock-active { opacity: 1; }
+.clock-box.clock-low { color: #e0522e; }
+.clock-label { font-family: 'Space Grotesk', system-ui, sans-serif; font-size: 10px; font-weight: 700; letter-spacing: 0.06em; opacity: 0.7; display: block; margin-bottom: 2px; text-transform: uppercase; }
 </style>
 </head>
 <body class="theme-classic">
@@ -365,7 +342,7 @@ body.theme-kids .opening-move-hint { font-size: 15px; }
   <div class="tabs">
     <button class="tab active" data-mode="classic">Normal</button>
     <button class="tab" data-mode="960">Chess960</button>
-    <button class="tab" data-mode="kids">Kids 🦊</button>
+    <button class="tab" data-mode="blitz">⚡ Blitz</button>
     <button class="tab" data-mode="openings">🎯 Taktik</button>
   </div>
 
@@ -403,32 +380,20 @@ body.theme-kids .opening-move-hint { font-size: 15px; }
   <div class="coach-tip" id="coachSuggestionBox"></div>
   <div class="opening-feedback" id="coachEvalBox"></div>
 
-  <div class="diff-row" id="kidsDiffRow" style="display:none;">
-    <button class="diff-btn active" data-kidsdiff="verylight">🐣 Sehr leicht</button>
-    <button class="diff-btn" data-kidsdiff="light">🐰 Leicht</button>
-    <button class="diff-btn" data-kidsdiff="normal">🦊 Normal</button>
-    <button class="diff-btn" data-kidsdiff="hard">🦉 Schwer</button>
+  <div class="diff-row" id="blitzTimeRow" style="display:none;">
+    <button class="diff-btn" data-timecontrol="180">3 Min</button>
+    <button class="diff-btn active" data-timecontrol="300">5 Min</button>
+    <button class="diff-btn" data-timecontrol="600">10 Min</button>
   </div>
 
-  <div class="diff-row" id="kidsPersonalityRow" style="display:none;">
-    <button class="diff-btn active" data-kidspersonality="balanced">🐿️ Ausgewogen</button>
-    <button class="diff-btn" data-kidspersonality="aggressive">🦁 Mutiger Löwe</button>
-    <button class="diff-btn" data-kidspersonality="solid">🐢 Schildkröte</button>
-    <button class="diff-btn" data-kidspersonality="positional">🦅 Kluger Adler</button>
+  <div class="diff-row" id="blitzHumanRow" style="display:none;">
+    <button class="diff-btn" id="humanlikeToggle">🧑 Menschlicher Gegner</button>
   </div>
 
-  <div class="diff-row" id="kidsHelpRow" style="display:none;">
-    <button class="diff-btn active" data-help="moves">🎯 Zughinweise</button>
-    <button class="diff-btn active" data-help="threats">⚠️ Bedrohungen</button>
-    <button class="diff-btn active" data-help="tips">💡 Erklärungen</button>
+  <div class="clock-row" id="clockRow" style="display:none;">
+    <div class="clock-box" id="clockBlack"><span class="clock-label">Schwarz</span><div id="clockBlackValue">5:00</div></div>
+    <div class="clock-box" id="clockWhite"><span class="clock-label">Weiß</span><div id="clockWhiteValue">5:00</div></div>
   </div>
-
-  <div class="diff-row" id="kidsCoachRow" style="display:none;">
-    <button class="diff-btn" data-kidscoach="suggest">🧙‍♂️ Zauber-Tipp</button>
-    <button class="diff-btn" data-kidscoach="evaluate">🌟 Wie war mein Zug?</button>
-  </div>
-
-  <div class="kids-tip" id="kidsTip"></div>
 
   <div class="diff-row" id="openingsSubNav" style="display:none;">
     <button class="diff-btn active" data-section="lines">📖 Eröffnungen</button>
@@ -470,7 +435,7 @@ body.theme-kids .opening-move-hint { font-size: 15px; }
   <div id="openingBranchChooser" class="opening-list" style="display:none;"></div>
   <div id="openingFeedback" class="opening-feedback"></div>
 
-  <div class="kids-tip" id="engineNotice"></div>
+  <div class="coach-tip" id="engineNotice"></div>
 
   <div class="status-bar" id="statusBar">Weiß ist am Zug</div>
 
@@ -1059,120 +1024,11 @@ function restore(game, snap){
   game.history.pop();
 }
 
-// difficulty: 'kids' | 'beginner' | 'intermediate' | 'strong' | 'master'
-// Kids-mode opponent: four tiers, all deliberately capped well below the
-// adult "beginner" strength so even "Schwer" stays approachable. A mix of
-// randomness and shallow search — never full-strength minimax — keeps the
-// AI fallible on purpose, so kids keep having winnable, non-frustrating games.
-// Returns true if, after playing this capture, the capturing piece would
-// NOT be recapturable — i.e. it's a genuinely free piece, not a trade.
-function isSafeCapture(game, move){
-  const snap = snapshot(game);
-  game.move({ from: move.from, to: move.to, castle: move.castle, promoteTo: move.promoteTo || 'q' });
-  const opponent = game.turn; // turn has flipped to the opponent after the move
-  const attacked = game.isSquareAttacked(move.to.r, move.to.c, opponent);
-  restore(game, snap);
-  return !attacked;
-}
-
-function kidsPersonalityBonus(game, move, personality){
-  if (!personality || personality === 'balanced') return 0;
-  if (personality === 'aggressive'){
-    return move.capture ? 2 : 0;
-  }
-  if (personality === 'solid'){
-    return move.capture ? 0 : 1;
-  }
-  if (personality === 'positional'){
-    const centerFiles=[2,3,4,5], centerRanks=[3,4,5,6];
-    return (centerFiles.includes(move.to.c) && centerRanks.includes(move.to.r)) ? 1 : 0;
-  }
-  return 0;
-}
-
-function chooseKidsMove(game, tier, personality){
-  const moves = game.legalMoves(game.turn);
-  if (moves.length===0) return null;
-
-  const config = {
-    verylight: { randomRate: 0.85, depth: 0, freeCaptureRate: 0.75 },
-    light:     { randomRate: 0.45, depth: 0, freeCaptureRate: 0.85 },
-    normal:    { randomRate: 0.35, depth: 1, freeCaptureRate: 0.9 },
-    hard:      { randomRate: 0.15, depth: 2, freeCaptureRate: 0.95 }
-  }[tier] || { randomRate: 0.85, depth: 0, freeCaptureRate: 0.75 };
-
-  // Even a very weak opponent should usually notice a completely free,
-  // undefended piece — that's one of the most obvious patterns in chess,
-  // regardless of overall playing strength. This runs before the random
-  // "does nothing at all" roll so it isn't drowned out by it.
-  const captures = moves.filter(m=>m.capture);
-  if (captures.length){
-    const freeCaptures = captures.filter(m=>isSafeCapture(game, m));
-    if (freeCaptures.length && Math.random() < config.freeCaptureRate){
-      if (freeCaptures.length > 1 && personality && personality !== 'balanced'){
-        let best = freeCaptures[0], bestBonus = -Infinity;
-        for (const m of freeCaptures){
-          const bonus = kidsPersonalityBonus(game, m, personality);
-          if (bonus > bestBonus){ bestBonus = bonus; best = m; }
-        }
-        return best;
-      }
-      return freeCaptures[Math.floor(Math.random()*freeCaptures.length)];
-    }
-  }
-
-  if (Math.random() < config.randomRate){
-    return moves[Math.floor(Math.random()*moves.length)];
-  }
-
-  if (config.depth === 0){
-    if (captures.length){
-      if (tier === 'light'){
-        // prefer the most valuable capture available, but no lookahead beyond that
-        let best = captures[0], bestVal = -1;
-        for (const c of captures){
-          const target = game.board[c.to.r][c.to.c];
-          const val = target ? VALUES[target.type] : 0;
-          if (val > bestVal){ bestVal = val; best = c; }
-        }
-        return best;
-      }
-      return captures[Math.floor(Math.random()*captures.length)];
-    }
-    return moves[Math.floor(Math.random()*moves.length)];
-  }
-
-  const color = game.turn;
-  const maximizing = color==='w';
-  let bestMoves=[]; let bestScore = maximizing ? -Infinity : Infinity;
-  for (const m of moves){
-    const snap = snapshot(game);
-    game.move(m);
-    const s = minimax(game, config.depth-1, -Infinity, Infinity, !maximizing);
-    restore(game, snap);
-    if (maximizing ? s>bestScore : s<bestScore){ bestScore=s; bestMoves=[m]; }
-    else if (s===bestScore) bestMoves.push(m);
-  }
-  if (bestMoves.length > 1 && personality && personality !== 'balanced'){
-    let best = bestMoves[0], bestBonus = -Infinity;
-    for (const m of bestMoves){
-      const bonus = kidsPersonalityBonus(game, m, personality);
-      if (bonus > bestBonus){ bestBonus = bonus; best = m; }
-    }
-    return best;
-  }
-  return bestMoves[Math.floor(Math.random()*bestMoves.length)];
-}
-
 function chooseAIMove(game, difficulty, personality){
   const moves = game.legalMoves(game.turn);
   if (moves.length===0) return null;
   const color = game.turn;
   const maximizing = color==='w';
-
-  if (difficulty==='kids' || ['verylight','light','normal','hard'].includes(difficulty)){
-    return chooseKidsMove(game, difficulty==='kids' ? 'verylight' : difficulty, personality);
-  }
 
   let depth = {beginner:1, intermediate:2, strong:3, master:4}[difficulty] || 2;
   // In simplified endgame positions the branching factor is tiny, so deeper
@@ -1386,7 +1242,11 @@ function uciToMove(game, uci) {
 const MIN_AI_MOVE_DELAY_MS = 700;
 function delay(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
 
-const KIDS_DIFFICULTIES = ['kids', 'verylight', 'light', 'normal', 'hard'];
+// Modes that share the full Stockfish-backed toolset: difficulty levels,
+// personalities, move coach, evaluation bar, and game-review timeline.
+function isCoachEligibleMode(mode) {
+  return mode === 'classic' || mode === '960' || mode === 'blitz';
+}
 
 // Scores a candidate move for how well it fits a personality's play style.
 // Only used to pick among a handful of Stockfish's own top candidate moves,
@@ -1446,34 +1306,14 @@ function pickByPersonality(game, candidates, personality) {
 // based on its concrete properties (capture, check, development, center
 // control, castling) rather than deep engine reasoning.
 function explainMove(game, move) {
-  const kidsMode = state.mode === 'kids';
   const reasons = [];
   const piece = game.board[move.from.r][move.from.c];
-  if (!piece) return kidsMode ? 'Das ist ein kluger Zug!' : 'Verbessert die eigene Stellung.';
+  if (!piece) return 'Verbessert die eigene Stellung.';
 
   const snap = snapshot(game);
   game.move({ from: move.from, to: move.to, castle: move.castle, promoteTo: move.promoteTo || 'q' });
   const givesCheck = game.inCheck(game.turn);
   restore(game, snap);
-
-  if (kidsMode) {
-    if (move.promotion) reasons.push('verwandelt deinen Bauern in eine starke Figur! 👑');
-    if (move.capture) reasons.push('schnappt sich eine Figur vom Gegner! 😊');
-    if (givesCheck) reasons.push('bedroht den König des Gegners!');
-    if (move.castle) reasons.push('bringt deinen König in ein sicheres Schloss! 🏰');
-    const homeRow = piece.color === 'w' ? 7 : 0;
-    const isDeveloping = (piece.type === 'n' || piece.type === 'b') && move.from.r === homeRow;
-    if (isDeveloping) reasons.push('weckt eine schlafende Figur auf');
-    const centerFiles = [2, 3, 4, 5];
-    const centerRanks = [3, 4, 5, 6];
-    if (centerFiles.includes(move.to.c) && centerRanks.includes(move.to.r) && !isDeveloping) {
-      reasons.push('erobert die Mitte des Spielfelds');
-    }
-    if (!reasons.length) reasons.push('ist ein kluger Zug');
-    return reasons.length > 1
-      ? 'Dieser Zug ' + reasons.slice(0, -1).join(', ') + ' und ' + reasons[reasons.length - 1] + '.'
-      : 'Dieser Zug ' + reasons[0] + '.';
-  }
 
   if (move.promotion) reasons.push('wandelt den Bauern in eine starke Figur um');
   if (move.capture) reasons.push('schlägt eine gegnerische Figur');
@@ -1527,7 +1367,7 @@ function coachMoveLabel(game, move) {
   return sqName(move.from.r, move.from.c) + '–' + sqName(move.to.r, move.to.c);
 }
 
-// Returns an independent copy of the current position (classic/960/kids
+// Returns an independent copy of the current position (classic/960/blitz
 // only — these always start from a known standard/960-seeded setup, so
 // replaying the move history reproduces the exact position). Used whenever
 // we hand a position off to an async analysis: the real game can keep
@@ -1546,7 +1386,7 @@ function cloneGameForAnalysis(game) {
 
 async function refreshCoachForPlayerTurn() {
   const suggestBox = document.getElementById('coachSuggestionBox');
-  if (!(state.mode === 'classic' || state.mode === '960' || state.mode === 'kids') || (!state.coachSuggest && !state.coachEvaluate)) {
+  if (!isCoachEligibleMode(state.mode) || (!state.coachSuggest && !state.coachEvaluate)) {
     suggestBox.classList.remove('show');
     state._coachBaseline = null;
     return;
@@ -1556,9 +1396,8 @@ async function refreshCoachForPlayerTurn() {
     suggestBox.classList.remove('show');
     return;
   }
-  const kidsMode = state.mode === 'kids';
   if (state.coachSuggest) {
-    suggestBox.textContent = kidsMode ? '🧙‍♂️ Der Zauberer überlegt …' : '💡 Denke nach …';
+    suggestBox.textContent = '💡 Denke nach …';
     suggestBox.classList.add('show');
   }
   const analysis = await getCoachAnalysis(cloneGameForAnalysis(g));
@@ -1566,23 +1405,13 @@ async function refreshCoachForPlayerTurn() {
   state._coachBaseline = analysis;
   if (state.coachSuggest) {
     const label = coachMoveLabel(g, analysis.move);
-    suggestBox.textContent = kidsMode
-      ? '🧙‍♂️ Zauber-Tipp: ' + label + ' — ' + explainMove(g, analysis.move)
-      : '💡 Vorschlag: ' + label + ' — ' + explainMove(g, analysis.move);
+    suggestBox.textContent = '💡 Vorschlag: ' + label + ' — ' + explainMove(g, analysis.move);
   } else {
     suggestBox.classList.remove('show');
   }
 }
 
 function classifyCoachSwing(swing) {
-  const kidsMode = state.mode === 'kids';
-  if (kidsMode) {
-    if (swing >= -20) return { emoji: '🌟', text: 'Wow, das war ein Super-Zug!' };
-    if (swing >= -80) return { emoji: '😄', text: 'Klasse gemacht!' };
-    if (swing >= -200) return { emoji: '🙂', text: 'Gut! Es ging noch ein kleines bisschen besser.' };
-    if (swing >= -450) return { emoji: '🤔', text: 'Fast! Es gab einen noch besseren Zug.' };
-    return { emoji: '💪', text: 'Kein Problem — das war nicht der beste Zug. Weiter geht\'s!' };
-  }
   if (swing >= -20) return { emoji: '🌟', text: 'Bester Zug (oder gleichwertig)!' };
   if (swing >= -80) return { emoji: '✅', text: 'Guter Zug.' };
   if (swing >= -200) return { emoji: '🙂', text: 'Ordentlich, aber nicht ganz optimal.' };
@@ -1593,9 +1422,8 @@ function classifyCoachSwing(swing) {
 async function evaluatePlayerMove(baseline) {
   if (!baseline) return;
   const box = document.getElementById('coachEvalBox');
-  const kidsMode = state.mode === 'kids';
   box.className = 'opening-feedback show hint';
-  box.textContent = kidsMode ? '🌟 Schauen wir mal …' : '📈 Bewerte deinen Zug …';
+  box.textContent = '📈 Bewerte deinen Zug …';
   const afterAnalysis = await getCoachAnalysis(cloneGameForAnalysis(state.game)); // side to move now is the opponent
   const afterScoreForMover = afterAnalysis ? -afterAnalysis.score : 0; // flip to the player's own perspective
   const swing = afterScoreForMover - baseline.score;
@@ -1604,11 +1432,10 @@ async function evaluatePlayerMove(baseline) {
   box.textContent = verdict.emoji + ' ' + verdict.text;
 }
 
-async function getAIMove(game, difficulty) {
-  if (KIDS_DIFFICULTIES.includes(difficulty)) return chooseAIMove(game, difficulty, state.mode === 'kids' ? state.personality : undefined);
+async function getAIMove(game, difficulty, overrides) {
   if (stockfishBroken) return chooseAIMove(game, difficulty);
 
-  const usePersonality = (state.mode === 'classic' || state.mode === '960') && state.personality !== 'balanced';
+  const usePersonality = isCoachEligibleMode(state.mode) && state.personality !== 'balanced';
 
   try {
     if (!stockfishEngine) {
@@ -1616,7 +1443,8 @@ async function getAIMove(game, difficulty) {
       stockfishEngine = await initStockfishWithFallback();
     }
     setEngineNotice(null);
-    const settings = STOCKFISH_DIFF_SETTINGS[difficulty] || STOCKFISH_DIFF_SETTINGS.intermediate;
+    const baseSettings = STOCKFISH_DIFF_SETTINGS[difficulty] || STOCKFISH_DIFF_SETTINGS.intermediate;
+    const settings = overrides ? { ...baseSettings, ...overrides } : baseSettings;
     const fen = game.toFEN(game.chess960);
     const result = await stockfishEngine.getBestMoveUCI(fen, { ...settings, chess960: game.chess960, multiPV: usePersonality ? 3 : 1 });
 
@@ -1638,7 +1466,7 @@ async function getAIMove(game, difficulty) {
 const MODE_META = {
   classic: { title: 'Turnierpartie', subtitle: 'Klassisch. Ruhig. Konzentriert.', theme: 'theme-classic', diff: true },
   '960':   { title: 'Fischer Random', subtitle: 'Jede Partie eine neue Aufstellung.', theme: 'theme-960', diff: true },
-  kids:    { title: 'Schach-Abenteuer 🦊', subtitle: 'Spielend lernen.', theme: 'theme-kids', diff: false },
+  blitz:   { title: 'Blitzschach', subtitle: 'Schnelle Partien mit Zeitkontrolle.', theme: 'theme-classic', diff: true },
   openings:{ title: 'Taktik', subtitle: 'Eröffnungen, Fallen, Endspiele & Taktikaufgaben.', theme: 'theme-classic', diff: false }
 };
 
@@ -1844,9 +1672,11 @@ let state = {
   legalForSelected: [],
   aiThinking: false,
   posSeed: 1,
-  seenTips: new Set(),
-  kidsHelp: { moves: true, threats: true, tips: true },
-  kidsDifficulty: 'verylight',
+  blitzTimeControl: 300,
+  whiteClock: 300,
+  blackClock: 300,
+  clockRunning: false,
+  humanlikeAI: false,
   resultRecorded: false,
   currentOpeningId: null,
   openingIndex: 0,
@@ -1912,7 +1742,7 @@ function loadStats() {
     const raw = localStorage.getItem(STATS_KEY);
     if (raw) return JSON.parse(raw);
   } catch (e) { /* ignore */ }
-  return { classic: {}, '960': {}, kids: { w: 0, l: 0, d: 0 } };
+  return { classic: {}, '960': {}, blitz: {} };
 }
 
 function saveStats(stats) {
@@ -1925,25 +1755,20 @@ function recordResult(outcome) {
   // outcome: 'win' | 'loss' | 'draw'
   const stats = loadStats();
   const key = outcome === 'win' ? 'w' : outcome === 'loss' ? 'l' : 'd';
-  if (state.mode === 'kids') {
-    stats.kids = stats.kids || emptyRecord();
-    stats.kids[key]++;
-  } else {
-    const bucket = stats[state.mode] || (stats[state.mode] = {});
-    bucket[state.difficulty] = bucket[state.difficulty] || emptyRecord();
-    bucket[state.difficulty][key]++;
-  }
+  const bucket = stats[state.mode] || (stats[state.mode] = {});
+  bucket[state.difficulty] = bucket[state.difficulty] || emptyRecord();
+  bucket[state.difficulty][key]++;
   saveStats(stats);
 }
 
 const DIFF_LABELS = { beginner: '🟢 Einsteiger', intermediate: '🟡 Fortgeschr.', strong: '🟠 Stark', master: '🔴 Meister' };
-const MODE_LABELS = { classic: 'Normal', '960': 'Chess960' };
+const MODE_LABELS = { classic: 'Normal', '960': 'Chess960', blitz: 'Blitzschach' };
 
 function renderStatsContent() {
   const stats = loadStats();
   const el = document.getElementById('statsContent');
   let html = '';
-  for (const modeKey of ['classic', '960']) {
+  for (const modeKey of ['classic', '960', 'blitz']) {
     html += `<div style="margin-bottom:8px;"><strong>${MODE_LABELS[modeKey]}</strong></div>`;
     const bucket = stats[modeKey] || {};
     let any = false;
@@ -1956,18 +1781,126 @@ function renderStatsContent() {
     if (!any) html += `<div style="opacity:0.6;">Noch keine Partien gespielt.</div>`;
     html += '<div style="height:10px;"></div>';
   }
-  html += `<div style="margin-bottom:8px;"><strong>Kids 🦊</strong></div>`;
-  const k = stats.kids || emptyRecord();
-  if (k.w === 0 && k.l === 0 && k.d === 0) {
-    html += `<div style="opacity:0.6;">Noch keine Partien gespielt.</div>`;
-  } else {
-    html += `<div>${k.w} Siege · ${k.l} Niederlagen · ${k.d} Remis</div>`;
-  }
   el.innerHTML = html;
 }
 
 function isGameOverStatus(status) {
   return status === 'checkmate' || status === 'stalemate' || status === 'draw-fifty' || status === 'draw-repetition';
+}
+
+/* ==================== Blitz clock ==================== */
+
+let clockIntervalId = null;
+let lastClockTickTime = null;
+
+// Computes a movetime/skill override for the AI's move in Blitz mode, so it
+// can never itself run out of time. When "humanlike" is on, it goes further:
+// the AI paces itself by its own remaining clock (fast when low on time),
+// spends more time on complex positions and less on forced/obvious ones,
+// and its strength dips a little when it's genuinely in time trouble —
+// mimicking how a human blitz player actually behaves under pressure.
+function computeBlitzOverrides(game, difficulty, remainingClockSeconds) {
+  const base = STOCKFISH_DIFF_SETTINGS[difficulty] || STOCKFISH_DIFF_SETTINGS.intermediate;
+  const remainingMs = Math.max(0, remainingClockSeconds) * 1000;
+  // Hard safety cap regardless of "humanlike": never spend more than ~8% of
+  // the remaining clock on a single move, so the AI can't flag from thinking.
+  const safetyCap = Math.max(60, remainingMs * 0.08);
+
+  if (!state.humanlikeAI) {
+    return { movetime: Math.max(60, Math.min(base.movetime, safetyCap)) };
+  }
+
+  const fractionRemaining = state.blitzTimeControl > 0 ? remainingClockSeconds / state.blitzTimeControl : 1;
+  let paceFactor = 1;
+  if (fractionRemaining < 0.15) paceFactor = 0.25;      // panic — very fast
+  else if (fractionRemaining < 0.35) paceFactor = 0.5;
+  else if (fractionRemaining < 0.6) paceFactor = 0.8;
+
+  const legalCount = game.legalMoves(game.turn).length;
+  let complexityFactor = 1;
+  if (legalCount <= 1) complexityFactor = 0.15;   // forced move — near-instant
+  else if (legalCount <= 8) complexityFactor = 0.6;
+  else if (legalCount >= 30) complexityFactor = 1.3;
+
+  let movetime = base.movetime * paceFactor * complexityFactor;
+  movetime = Math.max(60, Math.min(movetime, safetyCap));
+
+  // Under real time pressure, human play quality slips — nudge the skill
+  // level down a little rather than only speeding up.
+  let skill = base.skill;
+  if (fractionRemaining < 0.15) skill = Math.max(0, skill - 6);
+  else if (fractionRemaining < 0.35) skill = Math.max(0, skill - 3);
+
+  return { movetime: Math.round(movetime), skill };
+}
+
+function formatClock(seconds) {
+  const s = Math.max(0, Math.ceil(seconds));
+  const m = Math.floor(s / 60);
+  const sec = s % 60;
+  return m + ':' + String(sec).padStart(2, '0');
+}
+
+function renderClocks() {
+  const whiteEl = document.getElementById('clockWhite');
+  const blackEl = document.getElementById('clockBlack');
+  const whiteVal = document.getElementById('clockWhiteValue');
+  const blackVal = document.getElementById('clockBlackValue');
+  if (!whiteEl || !blackEl || !whiteVal || !blackVal) return;
+  whiteVal.textContent = formatClock(state.whiteClock);
+  blackVal.textContent = formatClock(state.blackClock);
+  const g = state.game;
+  whiteEl.classList.toggle('clock-active', g.turn === 'w');
+  blackEl.classList.toggle('clock-active', g.turn === 'b');
+  whiteEl.classList.toggle('clock-low', state.whiteClock <= 30);
+  blackEl.classList.toggle('clock-low', state.blackClock <= 30);
+}
+
+function startClockTicking() {
+  if (clockIntervalId) return; // already running
+  lastClockTickTime = Date.now();
+  clockIntervalId = setInterval(tickClock, 250);
+  renderClocks();
+}
+
+function stopClockTicking() {
+  if (clockIntervalId) { clearInterval(clockIntervalId); clockIntervalId = null; }
+  lastClockTickTime = null;
+}
+
+function tickClock() {
+  if (state.mode !== 'blitz') { stopClockTicking(); return; }
+  const g = state.game;
+  if (!g || isGameOverStatus(g.gameStatus()) || state.resultRecorded) { stopClockTicking(); return; }
+
+  const now = Date.now();
+  const elapsed = (now - (lastClockTickTime || now)) / 1000;
+  lastClockTickTime = now;
+
+  if (g.turn === 'w') state.whiteClock = Math.max(0, state.whiteClock - elapsed);
+  else state.blackClock = Math.max(0, state.blackClock - elapsed);
+
+  renderClocks();
+
+  if (state.whiteClock <= 0) { handleFlagFall('w'); return; }
+  if (state.blackClock <= 0) { handleFlagFall('b'); return; }
+}
+
+function handleFlagFall(loserColor) {
+  stopClockTicking();
+  if (state.resultRecorded) return;
+  state.resultRecorded = true;
+  const winnerColor = loserColor === 'w' ? 'b' : 'w';
+  const playerWon = winnerColor === state.playerColor;
+  const overlay = document.getElementById('resultOverlay');
+  document.getElementById('resultEmoji').textContent = playerWon ? '🏆' : '⏱️';
+  document.getElementById('resultText').textContent = playerWon
+    ? 'Zeit abgelaufen — du hast gewonnen!'
+    : 'Zeit abgelaufen — diesmal gewinnt der Gegner.';
+  recordResult(playerWon ? 'win' : 'loss');
+  overlay.classList.add('show');
+  renderStatus();
+  saveGame();
 }
 
 function showResultModal(status) {
@@ -2048,6 +1981,12 @@ function newGame(mode, forcedSeed) {
   } else {
     state.game = new ChessGame({ chess960: false });
   }
+  if (mode === 'blitz') {
+    state.whiteClock = state.blitzTimeControl;
+    state.blackClock = state.blitzTimeControl;
+  } else {
+    stopClockTicking();
+  }
   if (mode !== 'openings') {
     leaveCurrentOpeningLine();
     state.currentTrapId = null;
@@ -2061,7 +2000,6 @@ function newGame(mode, forcedSeed) {
   }
   applyModeUI();
   render();
-  showWelcomeTipIfNeeded();
   hideBranchChooser();
   if (mode === 'openings' && state.currentOpeningId) {
     resolveOpeningOpponentTurn();
@@ -2478,7 +2416,6 @@ async function resolveOpeningOpponentTurn() {
     state.aiThinking = false;
     render();
     renderOpeningProgress();
-    checkSituationTips();
     if (isGameOverStatus(state.game.gameStatus())) {
       checkGameEndModal();
       saveGame();
@@ -2501,10 +2438,15 @@ async function resolveOpeningOpponentTurn() {
     state.aiThinking = false;
     render();
     renderOpeningProgress();
-    checkSituationTips();
     checkGameEndModal();
     saveGame();
   }
+}
+
+function blitzOverridesForMove(game) {
+  if (state.mode !== 'blitz') return undefined;
+  const clock = game.turn === 'w' ? state.whiteClock : state.blackClock;
+  return computeBlitzOverrides(game, currentDifficulty(), clock);
 }
 
 function maybeTriggerAIOpening() {
@@ -2512,7 +2454,8 @@ function maybeTriggerAIOpening() {
     state.aiThinking = true;
     renderStatus();
     (async () => {
-      const [aiMove] = await Promise.all([getAIMove(state.game, currentDifficulty()), delay(MIN_AI_MOVE_DELAY_MS)]);
+      const minDelay = state.mode === 'blitz' ? 150 : MIN_AI_MOVE_DELAY_MS;
+      const [aiMove] = await Promise.all([getAIMove(state.game, currentDifficulty(), blitzOverridesForMove(state.game)), delay(minDelay)]);
       if (aiMove) {
         state.game.move({ from: aiMove.from, to: aiMove.to, castle: aiMove.castle, promoteTo: aiMove.promoteTo || 'q' });
         state.lastMove = { from: aiMove.from, to: aiMove.to };
@@ -2520,8 +2463,7 @@ function maybeTriggerAIOpening() {
       }
       state.aiThinking = false;
       render();
-      checkSituationTips();
-      checkGameEndModal();
+        checkGameEndModal();
       saveGame();
       refreshCoachForPlayerTurn();
     })();
@@ -2538,11 +2480,9 @@ function applyModeUI() {
   document.getElementById('diffRow').style.display = meta.diff ? 'flex' : 'none';
   document.getElementById('personalityRow').style.display = meta.diff ? 'flex' : 'none';
   document.getElementById('coachRow').style.display = meta.diff ? 'flex' : 'none';
-  document.getElementById('kidsHelpRow').style.display = state.mode === 'kids' ? 'flex' : 'none';
-  document.getElementById('kidsDiffRow').style.display = state.mode === 'kids' ? 'flex' : 'none';
-  document.getElementById('kidsCoachRow').style.display = state.mode === 'kids' ? 'flex' : 'none';
-  document.getElementById('kidsPersonalityRow').style.display = state.mode === 'kids' ? 'flex' : 'none';
-  document.getElementById('kidsTip').classList.remove('show');
+  document.getElementById('blitzTimeRow').style.display = state.mode === 'blitz' ? 'flex' : 'none';
+  document.getElementById('blitzHumanRow').style.display = state.mode === 'blitz' ? 'flex' : 'none';
+  document.getElementById('clockRow').style.display = state.mode === 'blitz' ? 'flex' : 'none';
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.mode === state.mode));
   const posIndexEl = document.getElementById('posIndex');
   const pos960El = document.getElementById('pos960Input');
@@ -2602,8 +2542,14 @@ function applyModeUI() {
   controls.style.display = hideForSelector;
   statusBar.style.display = hideForSelector;
   historyToggleRow.style.display = hideForSelector;
-  boardExtrasRow.style.display = (!showingSelector && (state.mode === 'classic' || state.mode === '960')) ? 'flex' : 'none';
+  boardExtrasRow.style.display = (!showingSelector && isCoachEligibleMode(state.mode)) ? 'flex' : 'none';
   document.getElementById('moveHistoryPanel').style.display = (showingSelector || !state.showMoveHistory) ? 'none' : 'block';
+
+  if (state.mode === 'blitz' && !showingSelector) {
+    startClockTicking();
+  } else {
+    stopClockTicking();
+  }
 }
 
 function pieceSpan(p) {
@@ -2614,7 +2560,6 @@ function pieceSpan(p) {
 }
 
 function currentDifficulty() {
-  if (state.mode === 'kids') return state.kidsDifficulty;
   if (state.mode === 'openings' && state.currentEndgameId) return 'intermediate';
   return state.difficulty;
 }
@@ -2639,25 +2584,17 @@ function render() {
   const boardEl = document.getElementById('board');
   boardEl.innerHTML = '';
   const liveGame = state.game;
-  const reviewing = (state.mode === 'classic' || state.mode === '960') && state.reviewIndex !== null;
+  const reviewing = isCoachEligibleMode(state.mode) && state.reviewIndex !== null;
   const g = reviewing ? buildReviewBoard(liveGame, state.reviewIndex) : liveGame;
   const lastMoveForDisplay = reviewing
     ? (state.reviewIndex > 0 ? { from: liveGame.history[state.reviewIndex - 1].from, to: liveGame.history[state.reviewIndex - 1].to } : null)
     : state.lastMove;
 
-  const showMoveHints = !(state.mode === 'kids' && !state.kidsHelp.moves);
-  const targetSet = (showMoveHints && !reviewing) ? new Set(state.legalForSelected.map(m => m.to.r + '-' + m.to.c)) : new Set();
+  const targetSet = !reviewing ? new Set(state.legalForSelected.map(m => m.to.r + '-' + m.to.c)) : new Set();
   const targetMoveByKey = {};
-  if (showMoveHints && !reviewing) state.legalForSelected.forEach(m => targetMoveByKey[m.to.r + '-' + m.to.c] = m);
+  if (!reviewing) state.legalForSelected.forEach(m => targetMoveByKey[m.to.r + '-' + m.to.c] = m);
 
-  let threatened = new Set();
-  if (state.mode === 'kids' && state.kidsHelp.threats && g.turn === state.playerColor) {
-    const opponent = state.playerColor === 'w' ? 'b' : 'w';
-    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
-      const p = g.board[r][c];
-      if (p && p.color === state.playerColor && g.isSquareAttacked(r, c, opponent)) threatened.add(r + '-' + c);
-    }
-  }
+  const threatened = new Set(); // reserved for future use; no mode currently populates this
 
   let kingInCheck = null;
   if (g.inCheck(g.turn)) {
@@ -2715,6 +2652,7 @@ function render() {
   renderMoveHistory();
   renderEvalBar();
   renderTimeline();
+  if (state.mode === 'blitz') renderClocks();
   if (state.mode === 'openings' && state.currentOpeningId) renderOpeningHint();
 }
 
@@ -2722,7 +2660,7 @@ const PIECE_VALUES = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
 
 function renderTimeline() {
   const row = document.getElementById('timelineRow');
-  if ((state.mode !== 'classic' && state.mode !== '960') || state.game.history.length === 0) {
+  if (!isCoachEligibleMode(state.mode) || state.game.history.length === 0) {
     row.style.display = 'none';
     return;
   }
@@ -2752,7 +2690,7 @@ function renderMoveHistory() {
 
 function renderEvalBar() {
   const bar = document.getElementById('evalBar');
-  if (!state.showEvalBar || (state.mode !== 'classic' && state.mode !== '960')) {
+  if (!state.showEvalBar || !isCoachEligibleMode(state.mode)) {
     bar.style.display = 'none';
     return;
   }
@@ -2828,7 +2766,6 @@ function onSquareClick(r, c) {
   if (p && p.color === state.playerColor) {
     state.selected = { r, c };
     state.legalForSelected = g.legalMoves(state.playerColor).filter(m => m.from.r === r && m.from.c === c);
-    if (state.mode === 'kids' && state.kidsHelp.tips) showSelectionTip(p, state.legalForSelected);
     render();
   } else {
     state.selected = null;
@@ -2857,7 +2794,7 @@ function commitMove(move) {
   const g = state.game;
   const playedFrom = move.from, playedTo = move.to;
   const wasCapture = !!move.capture;
-  const needsCoach = (state.mode === 'classic' || state.mode === '960' || state.mode === 'kids') && state.coachEvaluate;
+  const needsCoach = isCoachEligibleMode(state.mode) && state.coachEvaluate;
   // If the background baseline analysis hasn't finished yet (e.g. the player
   // moved quickly, which is common since nothing visible changes while only
   // "Zugbewertung" is on), compute one now from a frozen snapshot of the
@@ -2881,12 +2818,11 @@ function commitMove(move) {
   }
 
   render();
-  checkSituationTips();
 
   if (needsCoach) {
     const evalBox = document.getElementById('coachEvalBox');
     evalBox.className = 'opening-feedback show hint';
-    evalBox.textContent = state.mode === 'kids' ? '🌟 Schauen wir mal …' : '📈 Bewerte deinen Zug …';
+    evalBox.textContent = '📈 Bewerte deinen Zug …';
     coachBaselinePromise.then((baseline) => { if (baseline) evaluatePlayerMove(baseline); });
   } else {
     document.getElementById('coachEvalBox').classList.remove('show');
@@ -2908,7 +2844,8 @@ function commitMove(move) {
   renderStatus();
   saveGame();
   (async () => {
-    const [aiMove] = await Promise.all([getAIMove(g, currentDifficulty()), delay(MIN_AI_MOVE_DELAY_MS)]);
+    const minDelay = state.mode === 'blitz' ? 150 : MIN_AI_MOVE_DELAY_MS;
+    const [aiMove] = await Promise.all([getAIMove(g, currentDifficulty(), blitzOverridesForMove(g)), delay(minDelay)]);
     if (aiMove) {
       g.move({ from: aiMove.from, to: aiMove.to, castle: aiMove.castle, promoteTo: aiMove.promoteTo || 'q' });
       state.lastMove = { from: aiMove.from, to: aiMove.to };
@@ -2916,7 +2853,6 @@ function commitMove(move) {
     }
     state.aiThinking = false;
     render();
-    checkSituationTips();
     checkGameEndModal();
     saveGame();
     refreshCoachForPlayerTurn();
@@ -3008,87 +2944,12 @@ function openPromotionModal(move) {
   overlay.classList.add('show');
 }
 
-const PIECE_NAME = { p:'Bauer', n:'Springer', b:'Läufer', r:'Turm', q:'Dame', k:'König' };
-const PIECE_MOVE_TIPS = {
-  p: '🐾 Der Bauer zieht ein Feld geradeaus, beim allerersten Zug darf er auch zwei Felder springen. Schlagen kann er nur schräg vorne.',
-  n: '🐴 Der Springer zieht im L: zwei Felder in eine Richtung, dann eins zur Seite. Er darf sogar über andere Figuren drüberspringen!',
-  b: '⛪ Der Läufer zieht schräg, so weit das Feld frei ist. Er bleibt sein ganzes Leben auf einer Feldfarbe.',
-  r: '🏰 Der Turm zieht gerade — vor, zurück oder zur Seite, so weit das Feld frei ist.',
-  q: '👸 Die Dame ist die stärkste Figur: Sie darf gerade und schräg ziehen, so weit sie möchte.',
-  k: '🤴 Der König zieht ein Feld in jede Richtung. Pass gut auf ihn auf — wird er gefangen, ist die Partie vorbei!'
-};
-
-function showSelectionTip(piece, moves) {
-  const tipEl = document.getElementById('kidsTip');
-  const moveKey = 'move-' + piece.type;
-  const castleMove = moves.find(m => m.castle);
-  const epMove = moves.find(m => m.enpassant);
-  const promoMove = moves.find(m => m.promotion);
-
-  let msg = null;
-  if (!state.seenTips.has(moveKey)) {
-    msg = PIECE_MOVE_TIPS[piece.type];
-    state.seenTips.add(moveKey);
-  } else if (castleMove && !state.seenTips.has('castle')) {
-    msg = '👑 Rochade! König und Turm dürfen hier gemeinsam ziehen — dein König wird sicherer.';
-    state.seenTips.add('castle');
-  } else if (epMove && !state.seenTips.has('ep')) {
-    msg = '✨ En passant! Dein Bauer darf hier einen gegnerischen Bauern im Vorbeigehen schlagen.';
-    state.seenTips.add('ep');
-  } else if (promoMove && !state.seenTips.has('promo')) {
-    msg = '⭐ Fast geschafft! Wenn dein Bauer die letzte Reihe erreicht, wird er zu einer starken Figur.';
-    state.seenTips.add('promo');
-  }
-  if (msg) { tipEl.textContent = msg; tipEl.classList.add('show'); }
-  else { tipEl.classList.remove('show'); }
-}
-
-function checkSituationTips() {
-  if (state.mode !== 'kids' || !state.kidsHelp.tips) return;
-  const g = state.game;
-  const status = g.gameStatus();
-  const opponentColor = state.playerColor === 'w' ? 'b' : 'w';
-  const isPlayerTurn = g.turn === state.playerColor;
-
-  const candidates = [
-    { key: 'check', cond: status === 'check',
-      text: isPlayerTurn
-        ? '⚡ Schach! Dein König wird angegriffen — du musst ihn jetzt beschützen.'
-        : '🎉 Schach! Du hast den König deines Gegners angegriffen.' },
-    { key: 'capture-good', cond: g.captured[opponentColor].length > 0,
-      text: '🎉 Du hast eine gegnerische Figur geschlagen! Stark gemacht.' },
-    { key: 'capture-lost', cond: g.captured[state.playerColor].length > 0,
-      text: '😊 Der Gegner hat eine deiner Figuren geschlagen. Das passiert jedem — einfach weiterspielen!' }
-  ];
-
-  for (const c of candidates) {
-    if (c.cond && !state.seenTips.has(c.key)) {
-      const tipEl = document.getElementById('kidsTip');
-      tipEl.textContent = c.text;
-      tipEl.classList.add('show');
-      state.seenTips.add(c.key);
-      return;
-    }
-  }
-}
-
-function showWelcomeTipIfNeeded() {
-  if (state.mode !== 'kids' || !state.kidsHelp.tips) return;
-  if (state.game.history.length > 0) return;
-  if (state.seenTips.has('welcome')) return;
-  const tipEl = document.getElementById('kidsTip');
-  tipEl.textContent = '👋 Willkommen im Schach-Abenteuer! Tippe auf eine Figur, um zu sehen, wohin sie ziehen darf.';
-  tipEl.classList.add('show');
-  state.seenTips.add('welcome');
-}
 
 function undoLastPair() {
   const g = state.game;
   if (g.history.length === 0) return;
 
-  // Kids mode: no limit — one tap rewinds the whole game back to the start,
-  // keeping the same starting position (and Chess960 seed, if applicable).
-  const stripCount = state.mode === 'kids' ? g.history.length : Math.min(2, g.history.length);
+  const stripCount = Math.min(2, g.history.length);
 
   const movesToReplay = g.history.slice(0, g.history.length - stripCount);
   const fresh = state.mode === '960'
@@ -3108,7 +2969,7 @@ function undoLastPair() {
   state.lastMove = movesToReplay.length ? { from: movesToReplay[movesToReplay.length - 1].from, to: movesToReplay[movesToReplay.length - 1].to } : null;
   document.getElementById('resultOverlay').classList.remove('show');
   render();
-  if (state.mode === 'classic' || state.mode === '960' || state.mode === 'kids') refreshCoachForPlayerTurn();
+  if (isCoachEligibleMode(state.mode)) refreshCoachForPlayerTurn();
 }
 
 function saveGame() {
@@ -3119,12 +2980,13 @@ function saveGame() {
       difficulty: state.difficulty,
       chess960: state.game.chess960,
       posSeed: state.posSeed,
-      kidsHelp: state.kidsHelp,
-      kidsDifficulty: state.kidsDifficulty,
+      blitzTimeControl: state.blitzTimeControl,
+      whiteClock: state.whiteClock,
+      blackClock: state.blackClock,
+      humanlikeAI: state.humanlikeAI,
       personality: state.personality,
       coachSuggest: state.coachSuggest,
       coachEvaluate: state.coachEvaluate,
-      seenTips: Array.from(state.seenTips),
       resultRecorded: state.resultRecorded,
       currentOpeningId: state.currentOpeningId,
       openingIndex: state.openingIndex,
@@ -3187,17 +3049,18 @@ function loadGame() {
   if (!raw) return false;
   try {
     const data = JSON.parse(raw);
-    state.mode = data.mode || 'classic';
+    state.mode = (data.mode === 'kids' ? 'classic' : data.mode) || 'classic';
     state.playerColor = data.playerColor || 'w';
     state.difficulty = data.difficulty || 'intermediate';
     state.posSeed = data.posSeed || 1;
-    state.kidsHelp = data.kidsHelp || { moves: true, threats: true, tips: true };
-    state.kidsDifficulty = data.kidsDifficulty || 'verylight';
+    state.blitzTimeControl = data.blitzTimeControl || 300;
+    state.whiteClock = (data.whiteClock !== undefined) ? data.whiteClock : state.blitzTimeControl;
+    state.blackClock = (data.blackClock !== undefined) ? data.blackClock : state.blitzTimeControl;
+    state.humanlikeAI = data.humanlikeAI || false;
     state.personality = data.personality || 'balanced';
     state.coachSuggest = data.coachSuggest || false;
     state.coachEvaluate = data.coachEvaluate || false;
     state._coachBaseline = null;
-    state.seenTips = new Set(data.seenTips || []);
     state.selected = null;
     state.legalForSelected = [];
     state.aiThinking = false;
@@ -3240,16 +3103,13 @@ function loadGame() {
     applyModeUI();
     document.querySelectorAll('#diffRow .diff-btn').forEach(b => b.classList.toggle('active', b.dataset.diff === state.difficulty));
     document.querySelectorAll('#colorRow .diff-btn').forEach(b => b.classList.toggle('active', b.dataset.color === state.playerColor));
-    document.querySelectorAll('#kidsHelpRow .diff-btn').forEach(b => b.classList.toggle('active', !!state.kidsHelp[b.dataset.help]));
-    document.querySelectorAll('#kidsDiffRow .diff-btn').forEach(b => b.classList.toggle('active', b.dataset.kidsdiff === state.kidsDifficulty));
     document.querySelectorAll('#personalityRow .diff-btn').forEach(b => b.classList.toggle('active', b.dataset.personality === state.personality));
-    document.querySelectorAll('#kidsPersonalityRow .diff-btn').forEach(b => b.classList.toggle('active', b.dataset.kidspersonality === state.personality));
     document.querySelectorAll('#coachRow .diff-btn').forEach(b => b.classList.toggle('active', b.dataset.coach === 'suggest' ? state.coachSuggest : state.coachEvaluate));
-    document.querySelectorAll('#kidsCoachRow .diff-btn').forEach(b => b.classList.toggle('active', b.dataset.kidscoach === 'suggest' ? state.coachSuggest : state.coachEvaluate));
+    document.querySelectorAll('#blitzTimeRow .diff-btn').forEach(b => b.classList.toggle('active', parseInt(b.dataset.timecontrol, 10) === state.blitzTimeControl));
+    document.getElementById('humanlikeToggle').classList.toggle('active', state.humanlikeAI);
     document.querySelectorAll('#openingHelpRow .diff-btn').forEach(b => b.classList.toggle('active', state.showOpeningHelp));
     render();
-    showWelcomeTipIfNeeded();
-    if (state.mode === 'classic' || state.mode === '960' || state.mode === 'kids') refreshCoachForPlayerTurn();
+    if (isCoachEligibleMode(state.mode)) refreshCoachForPlayerTurn();
     if (state.currentTrapId) {
       const trap = TRAPS.find(t => t.id === state.currentTrapId);
       if (trap) renderTrapStepUI(trap, trapFullSequence(trap));
@@ -3273,23 +3133,16 @@ document.querySelectorAll('#diffRow .diff-btn').forEach(btn => {
 function setPersonality(value) {
   state.personality = value;
   document.querySelectorAll('#personalityRow .diff-btn').forEach(b => b.classList.toggle('active', b.dataset.personality === value));
-  document.querySelectorAll('#kidsPersonalityRow .diff-btn').forEach(b => b.classList.toggle('active', b.dataset.kidspersonality === value));
   saveGame();
 }
 document.querySelectorAll('#personalityRow .diff-btn').forEach(btn => {
   btn.addEventListener('click', () => setPersonality(btn.dataset.personality));
-});
-document.querySelectorAll('#kidsPersonalityRow .diff-btn').forEach(btn => {
-  btn.addEventListener('click', () => setPersonality(btn.dataset.kidspersonality));
 });
 function toggleCoachSetting(key) {
   if (key === 'suggest') state.coachSuggest = !state.coachSuggest;
   if (key === 'evaluate') state.coachEvaluate = !state.coachEvaluate;
   document.querySelectorAll('#coachRow .diff-btn').forEach(b => {
     if (b.dataset.coach === key) b.classList.toggle('active', key === 'suggest' ? state.coachSuggest : state.coachEvaluate);
-  });
-  document.querySelectorAll('#kidsCoachRow .diff-btn').forEach(b => {
-    if (b.dataset.kidscoach === key) b.classList.toggle('active', key === 'suggest' ? state.coachSuggest : state.coachEvaluate);
   });
   if (!state.coachEvaluate) document.getElementById('coachEvalBox').classList.remove('show');
   refreshCoachForPlayerTurn();
@@ -3299,9 +3152,6 @@ function toggleCoachSetting(key) {
 document.querySelectorAll('#coachRow .diff-btn').forEach(btn => {
   btn.addEventListener('click', () => toggleCoachSetting(btn.dataset.coach));
 });
-document.querySelectorAll('#kidsCoachRow .diff-btn').forEach(btn => {
-  btn.addEventListener('click', () => toggleCoachSetting(btn.dataset.kidscoach));
-});
 document.querySelectorAll('#colorRow .diff-btn').forEach(btn => {
   btn.addEventListener('click', () => {
     state.playerColor = btn.dataset.color;
@@ -3309,21 +3159,17 @@ document.querySelectorAll('#colorRow .diff-btn').forEach(btn => {
     newGame(state.mode);
   });
 });
-document.querySelectorAll('#kidsHelpRow .diff-btn').forEach(btn => {
+document.querySelectorAll('#blitzTimeRow .diff-btn').forEach(btn => {
   btn.addEventListener('click', () => {
-    const key = btn.dataset.help;
-    state.kidsHelp[key] = !state.kidsHelp[key];
-    btn.classList.toggle('active', state.kidsHelp[key]);
-    render();
-    saveGame();
+    state.blitzTimeControl = parseInt(btn.dataset.timecontrol, 10);
+    document.querySelectorAll('#blitzTimeRow .diff-btn').forEach(b => b.classList.toggle('active', b === btn));
+    if (state.mode === 'blitz') newGame('blitz');
   });
 });
-document.querySelectorAll('#kidsDiffRow .diff-btn').forEach(btn => {
-  btn.addEventListener('click', () => {
-    state.kidsDifficulty = btn.dataset.kidsdiff;
-    document.querySelectorAll('#kidsDiffRow .diff-btn').forEach(b => b.classList.toggle('active', b === btn));
-    saveGame();
-  });
+document.getElementById('humanlikeToggle').addEventListener('click', () => {
+  state.humanlikeAI = !state.humanlikeAI;
+  document.getElementById('humanlikeToggle').classList.toggle('active', state.humanlikeAI);
+  saveGame();
 });
 document.getElementById('newGameBtn').addEventListener('click', () => {
   const g = state.game;
@@ -3352,7 +3198,7 @@ document.getElementById('statsCloseBtn').addEventListener('click', () => {
 });
 document.getElementById('statsResetBtn').addEventListener('click', () => {
   if (confirm('Wirklich die gesamte Sieg/Niederlage-Statistik löschen? Das kann nicht rückgängig gemacht werden.')) {
-    saveStats({ classic: {}, '960': {}, kids: { w: 0, l: 0, d: 0 } });
+    saveStats({ classic: {}, '960': {}, blitz: {} });
     renderStatsContent();
   }
 });
