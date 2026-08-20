@@ -2460,6 +2460,7 @@ function maybeTriggerAIOpening() {
         state.game.move({ from: aiMove.from, to: aiMove.to, castle: aiMove.castle, promoteTo: aiMove.promoteTo || 'q' });
         state.lastMove = { from: aiMove.from, to: aiMove.to };
         playMoveFeedback(!!aiMove.capture);
+        if (state.mode === 'blitz') startClockTicking();
       }
       state.aiThinking = false;
       render();
@@ -2545,7 +2546,7 @@ function applyModeUI() {
   boardExtrasRow.style.display = (!showingSelector && isCoachEligibleMode(state.mode)) ? 'flex' : 'none';
   document.getElementById('moveHistoryPanel').style.display = (showingSelector || !state.showMoveHistory) ? 'none' : 'block';
 
-  if (state.mode === 'blitz' && !showingSelector) {
+  if (state.mode === 'blitz' && !showingSelector && state.game.history.length > 0) {
     startClockTicking();
   } else {
     stopClockTicking();
@@ -2794,6 +2795,7 @@ function commitMove(move) {
   const g = state.game;
   const playedFrom = move.from, playedTo = move.to;
   const wasCapture = !!move.capture;
+  if (state.mode === 'blitz') startClockTicking(); // starts on the first move; harmless no-op afterwards
   const needsCoach = isCoachEligibleMode(state.mode) && state.coachEvaluate;
   // If the background baseline analysis hasn't finished yet (e.g. the player
   // moved quickly, which is common since nothing visible changes while only
@@ -2968,6 +2970,7 @@ function undoLastPair() {
   document.getElementById('coachEvalBox').classList.remove('show');
   state.lastMove = movesToReplay.length ? { from: movesToReplay[movesToReplay.length - 1].from, to: movesToReplay[movesToReplay.length - 1].to } : null;
   document.getElementById('resultOverlay').classList.remove('show');
+  if (state.mode === 'blitz' && fresh.history.length === 0) stopClockTicking();
   render();
   if (isCoachEligibleMode(state.mode)) refreshCoachForPlayerTurn();
 }
