@@ -2050,31 +2050,51 @@ function computeBlitzOverrides(game, difficulty, remainingClockSeconds) {
   // the remaining clock on a single move, so the AI can't flag from thinking.
   const safetyCap = Math.max(60, remainingMs * 0.08);
 
+  let movetime, skill;
+
   if (!state.humanlikeAI) {
-    return { movetime: Math.max(60, Math.min(base.movetime, safetyCap)) };
+    movetime = Math.max(60, Math.min(base.movetime, safetyCap));
+    skill = base.skill;
+  } else {
+    const fractionRemaining = state.blitzTimeControl > 0 ? remainingClockSeconds / state.blitzTimeControl : 1;
+    let paceFactor = 1;
+    if (fractionRemaining < 0.15) paceFactor = 0.25;      // panic — very fast
+    else if (fractionRemaining < 0.35) paceFactor = 0.5;
+    else if (fractionRemaining < 0.6) paceFactor = 0.8;
+
+    const legalCount = game.legalMoves(game.turn).length;
+    let complexityFactor = 1;
+    if (legalCount <= 1) complexityFactor = 0.15;   // forced move — near-instant
+    else if (legalCount <= 8) complexityFactor = 0.6;
+    else if (legalCount >= 30) complexityFactor = 1.3;
+
+    movetime = base.movetime * paceFactor * complexityFactor;
+
+    // Under real time pressure, human play quality slips — nudge the skill
+    // level down a little rather than only speeding up.
+    skill = base.skill;
+    if (fractionRemaining < 0.15) skill = Math.max(0, skill - 6);
+    else if (fractionRemaining < 0.35) skill = Math.max(0, skill - 3);
   }
 
-  const fractionRemaining = state.blitzTimeControl > 0 ? remainingClockSeconds / state.blitzTimeControl : 1;
-  let paceFactor = 1;
-  if (fractionRemaining < 0.15) paceFactor = 0.25;      // panic — very fast
-  else if (fractionRemaining < 0.35) paceFactor = 0.5;
-  else if (fractionRemaining < 0.6) paceFactor = 0.8;
+  // A fixed/short movetime means the AI would otherwise never meaningfully
+  // spend its clock — over a full game it barely dents a 3–10 minute time
+  // budget, so a human could realistically never win on time at all. A
+  // real human opponent's time usage varies a lot move to move (quick on
+  // obvious replies, much longer on tricky decisions), so we randomize the
+  // AI's thinking time the same way: with increment, spread it around the
+  // increment itself so gains and losses roughly balance out; without
+  // increment, spread it around a reasonable "typical blitz move" baseline
+  // (~2.5s) so the AI's clock genuinely ticks down over a game and a real
+  // race against the clock becomes possible again.
+  const referenceMs = state.blitzIncrement > 0 ? state.blitzIncrement * 1000 : 2500;
+  const safeToRandomizeAbove = state.blitzIncrement > 0 ? state.blitzIncrement * 3 : 15;
+  if (remainingClockSeconds > safeToRandomizeAbove) {
+    const randomSpread = referenceMs * (0.4 + Math.random() * 2.2); // ~0.4x–2.6x the reference
+    movetime = Math.max(movetime, randomSpread);
+  }
 
-  const legalCount = game.legalMoves(game.turn).length;
-  let complexityFactor = 1;
-  if (legalCount <= 1) complexityFactor = 0.15;   // forced move — near-instant
-  else if (legalCount <= 8) complexityFactor = 0.6;
-  else if (legalCount >= 30) complexityFactor = 1.3;
-
-  let movetime = base.movetime * paceFactor * complexityFactor;
   movetime = Math.max(60, Math.min(movetime, safetyCap));
-
-  // Under real time pressure, human play quality slips — nudge the skill
-  // level down a little rather than only speeding up.
-  let skill = base.skill;
-  if (fractionRemaining < 0.15) skill = Math.max(0, skill - 6);
-  else if (fractionRemaining < 0.35) skill = Math.max(0, skill - 3);
-
   return { movetime: Math.round(movetime), skill };
 }
 
