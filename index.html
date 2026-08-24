@@ -1146,6 +1146,7 @@ class StockfishEngine {
     this._readyReject = null;
     this._moveResolve = null;
     this._multipvCandidates = {};
+    this._trackingMultiPV = false;
     // Stockfish can only sensibly answer one "position + go" request at a
     // time. The coach (suggestion/evaluation) and the actual opponent move
     // can both want an analysis around the same moment, so every call to
@@ -1185,7 +1186,17 @@ class StockfishEngine {
     if (typeof line !== 'string') return;
     if (line === 'uciok') {
       if (!this.ready) { this.ready = true; this._readyResolve && this._readyResolve(); }
-    } else if (line.indexOf('info') === 0 && line.indexOf('multipv') !== -1 && line.indexOf(' pv ') !== -1) {
+    } else if (line.indexOf('bestmove') === 0) {
+      // Checked before the (more expensive) multipv parsing below since
+      // it's the one message per search we actually always need.
+      const parts = line.split(' ');
+      if (this._moveResolve) { const r = this._moveResolve; this._moveResolve = null; r(parts[1]); }
+    } else if (this._trackingMultiPV && line.indexOf('info') === 0 && line.indexOf('multipv') !== -1 && line.indexOf(' pv ') !== -1) {
+      // Only worth parsing at all when multiple candidate lines were
+      // actually requested (personality mode). Stockfish can emit a lot of
+      // "info ..." lines per second during a multi-second search, so
+      // skipping this entirely for the common MultiPV=1 case avoids doing
+      // string/regex work on the main thread for every single one of them.
       // e.g. "info depth 10 seldepth 14 multipv 2 score cp 34 ... pv e2e4 e7e5 ..."
       const pvIdx = line.indexOf(' pv ');
       const before = line.slice(0, pvIdx);
@@ -1199,9 +1210,6 @@ class StockfishEngine {
         const score = mateMatch ? (parseInt(mateMatch[1], 10) > 0 ? 100000 : -100000) : (scoreMatch ? parseInt(scoreMatch[1], 10) : 0);
         this._multipvCandidates[idx] = { move: firstMove, score };
       }
-    } else if (line.indexOf('bestmove') === 0) {
-      const parts = line.split(' ');
-      if (this._moveResolve) { const r = this._moveResolve; this._moveResolve = null; r(parts[1]); }
     }
   }
 
@@ -1215,6 +1223,7 @@ class StockfishEngine {
   }
 
   async _getBestMoveUCIInner(fen, { skill, movetime, chess960, multiPV }) {
+    this._trackingMultiPV = (multiPV || 1) > 1;
     this.sf.postMessage('setoption name UCI_Chess960 value ' + (chess960 ? 'true' : 'false'));
     this.sf.postMessage('setoption name Skill Level value ' + skill);
     this.sf.postMessage('setoption name MultiPV value ' + (multiPV || 1));
@@ -2123,7 +2132,7 @@ function renderClocks() {
 function startClockTicking() {
   if (clockIntervalId) return; // already running
   lastClockTickTime = Date.now();
-  clockIntervalId = setInterval(tickClock, 250);
+  clockIntervalId = setInterval(tickClock, 100);
   renderClocks();
 }
 
@@ -2143,7 +2152,11 @@ function applyBlitzIncrement(moverColor) {
 function tickClock() {
   if (state.mode !== 'blitz') { stopClockTicking(); return; }
   const g = state.game;
-  if (!g || isGameOverStatus(g.gameStatus()) || state.resultRecorded) { stopClockTicking(); return; }
+  // state.resultRecorded already covers every way the game can end
+  // (checkmate/stalemate/draw via checkGameEndModal, flag-fall via
+  // handleFlagFall) — no need to recompute full legal-move generation via
+  // gameStatus() on every single tick just to check the same thing.
+  if (!g || state.resultRecorded) { stopClockTicking(); return; }
 
   const now = Date.now();
   const elapsed = (now - (lastClockTickTime || now)) / 1000;
