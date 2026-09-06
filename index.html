@@ -61,6 +61,10 @@ body {
 .oc-badge.mastered { background: #2e4a2e; color: #cdeecd; }
 .oc-badge.new { background: #6b5530; color: #f0e2c4; }
 .opening-card .oc-desc { font-size: 12.5px; opacity: 0.8; }
+.mistake-card { display: flex; align-items: stretch; gap: 8px; border-radius: 12px; margin-bottom: 8px; overflow: hidden; }
+.mistake-card-main { flex: 1; padding: 14px 16px; cursor: pointer; text-align: left; border: none; background: transparent; }
+.mistake-delete-btn { border: none; padding: 0 16px; cursor: pointer; font-size: 16px; opacity: 0.75; background: transparent; }
+.mistake-delete-btn:hover { opacity: 1; }
 .opening-progress { text-align: center; font-size: 12.5px; margin-bottom: 8px; opacity: 0.8; }
 .opening-move-hint { text-align: center; font-size: 13px; font-weight: 700; margin-bottom: 10px; }
 .branch-title { text-align: center; font-size: 13px; font-weight: 700; margin-bottom: 4px; opacity: 0.85; }
@@ -108,7 +112,7 @@ body {
 .board-wrap { flex: 1; margin-bottom: 0; position: relative; }
 .board-arrows { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
 .mistake-review-bar { border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; font-size: 13px; }
-.mistake-review-bar #mistakeReviewBackBtn { margin-top: 8px; width: 100%; }
+.mistake-review-bar #mistakeReviewBackBtn, .mistake-review-bar #mistakeReviewDeleteBtn { margin-top: 8px; width: 100%; }
 .eval-bar {
   width: 22px;
   border-radius: 6px;
@@ -274,6 +278,7 @@ body.theme-classic .modal { background: #3a2c1e; color: #f3e9d7; }
 body.theme-classic .promo-btn { background: #ece3d3; }
 body.theme-classic .pos960-input input { background: #ece3d3; color: #241b12; }
 body.theme-classic .opening-card { background: #3a2c1e; color: #f3e9d7; }
+body.theme-classic .mistake-card { background: #3a2c1e; color: #f3e9d7; }
 body.theme-classic .opening-card .oc-desc { color: #cbb896; }
 body.theme-classic .opening-progress { color: #cbb896; font-family: 'JetBrains Mono', monospace; }
 body.theme-classic .opening-feedback.correct { background: #2e4a2e; color: #cdeecd; }
@@ -293,6 +298,7 @@ body.theme-960 .title { font-family: 'Syne', sans-serif; font-weight: 800; color
 body.theme-960 .subtitle { font-family: 'JetBrains Mono', monospace; color: #7ce8e0; }
 body.theme-960 .status-bar { background: #1e2050; color: #c9c6ff; font-family: 'JetBrains Mono', monospace; }
 body.theme-960 .move-history { background: #161838; color: #b3b0e0; }
+body.theme-960 .mistake-card { background: #161838; color: #b3b0e0; }
 body.theme-960 .hist-num { color: #34ffe0; }
 body.theme-960 .coach-tip { background: #1e2050; color: #c9c6ff; border: 1px solid #34ffe0; }
 body.theme-960 .mistake-review-bar { background: #1e2050; color: #c9c6ff; border: 1px solid #34ffe0; }
@@ -481,6 +487,7 @@ body.theme-960 .pos960-input input { background: #23255a; color: #eef0ff; }
 
   <div class="mistake-review-bar" id="mistakeReviewBar" style="display:none;">
     <div id="mistakeReviewText"></div>
+    <button class="btn secondary" id="mistakeReviewDeleteBtn">🗑️ Diesen Fehler löschen</button>
     <button class="btn secondary" id="mistakeReviewBackBtn">← Zurück zur Liste</button>
   </div>
 
@@ -520,8 +527,19 @@ body.theme-960 .pos960-input input { background: #23255a; color: #eef0ff; }
     <div class="result-emoji" id="resultEmoji">🏆</div>
     <div class="result-text" id="resultText">Schachmatt!</div>
     <div class="result-actions">
+      <button class="btn secondary" id="resultReportBtn" style="display:none;">📋 Auswertung ansehen</button>
       <button class="btn" id="resultNewGameBtn">Neue Partie</button>
       <button class="btn secondary" id="resultCloseBtn">Brett ansehen</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="gameReportOverlay">
+  <div class="modal" id="gameReportModalBox" style="max-width:420px; width:92%;">
+    <div class="result-text" style="margin-bottom:10px;">📋 Partie-Auswertung</div>
+    <div id="gameReportContent" style="text-align:left; font-size:13px;"></div>
+    <div class="result-actions">
+      <button class="btn secondary" id="gameReportCloseBtn">Schließen</button>
     </div>
   </div>
 </div>
@@ -1101,7 +1119,6 @@ function chooseAIMove(game, difficulty, personality){
   }
   return bestMoves[Math.floor(Math.random()*bestMoves.length)];
 }
-
 </script>
 <script>
 const PIECE_CHARS = {
@@ -1482,6 +1499,35 @@ function classifyCoachSwing(swing) {
   return { emoji: '❌', text: 'Fehler — dieser Zug verschlechtert die Stellung spürbar.' };
 }
 
+// Categorizes what a mistake "was" by comparing the played move against the
+// engine's suggested better move — reuses the same simple, concrete signals
+// as explainMove (capture/check/development) rather than deep analysis.
+function tagMistakeType(beforeGame, playerMove, betterMove) {
+  const tags = [];
+  if (betterMove.capture && !playerMove.capture) tags.push('Schlagmöglichkeit übersehen');
+
+  const snap1 = snapshot(beforeGame);
+  beforeGame.move({ from: betterMove.from, to: betterMove.to, castle: betterMove.castle, promoteTo: betterMove.promoteTo || 'q' });
+  const betterGivesCheck = beforeGame.inCheck(beforeGame.turn);
+  restore(beforeGame, snap1);
+
+  const snap2 = snapshot(beforeGame);
+  beforeGame.move({ from: playerMove.from, to: playerMove.to, castle: playerMove.castle, promoteTo: playerMove.promoteTo || 'q' });
+  const playerGivesCheck = beforeGame.inCheck(beforeGame.turn);
+  restore(beforeGame, snap2);
+  if (betterGivesCheck && !playerGivesCheck) tags.push('Schach-Chance übersehen');
+
+  const piece = beforeGame.board[betterMove.from.r][betterMove.from.c];
+  if (piece) {
+    const homeRow = piece.color === 'w' ? 7 : 0;
+    const betterDevelops = (piece.type === 'n' || piece.type === 'b') && betterMove.from.r === homeRow;
+    if (betterDevelops && !(playerMove.from.r === homeRow)) tags.push('Entwicklung vernachlässigt');
+  }
+
+  if (!tags.length) tags.push('Stellung verschlechtert');
+  return tags;
+}
+
 async function evaluatePlayerMove(baseline, playerMove, historyBeforeMove) {
   if (!baseline) return;
   const box = document.getElementById('coachEvalBox');
@@ -1494,6 +1540,21 @@ async function evaluatePlayerMove(baseline, playerMove, historyBeforeMove) {
   const verdict = classifyCoachSwing(swing);
   box.className = 'opening-feedback show ' + (swing >= -80 ? 'correct' : 'hint');
   box.textContent = verdict.emoji + ' ' + verdict.text;
+
+  // Log every evaluated move (not just mistakes) for the post-game report —
+  // this is per-game, ephemeral data, separate from the persistent mistake
+  // journal below.
+  if (playerMove && historyBeforeMove) {
+    const moveNumber = Math.floor(historyBeforeMove.length / 2) + 1;
+    const logEntry = { moveNumber, swing: Math.round(swing) };
+    if (swing < -200) {
+      const beforeGame = cloneGameForAnalysis({ chess960: g.chess960, history: historyBeforeMove });
+      logEntry.tags = tagMistakeType(beforeGame, playerMove, baseline.move);
+      logEntry.playerMove = { from: playerMove.from, to: playerMove.to };
+      logEntry.betterMove = { from: baseline.move.from, to: baseline.move.to };
+    }
+    state.gameMoveLog.push(logEntry);
+  }
 
   // Save genuinely bad moves ("Ungenauigkeit" or worse) for later review,
   // together with the engine's suggested better move so it can be shown
@@ -1513,6 +1574,136 @@ async function evaluatePlayerMove(baseline, playerMove, historyBeforeMove) {
       verdictText: verdict.text
     });
   }
+}
+
+/* ==================== Post-game report ==================== */
+
+function coachSwingTier(swing) {
+  if (swing >= -20) return 'best';
+  if (swing >= -80) return 'good';
+  if (swing >= -200) return 'ok';
+  if (swing >= -450) return 'inaccuracy';
+  return 'mistake';
+}
+
+function coachSwingScore(swing) {
+  return { best: 100, good: 88, ok: 65, inaccuracy: 40, mistake: 15 }[coachSwingTier(swing)];
+}
+
+function phaseVerdict(entries) {
+  if (!entries.length) return null;
+  const avg = entries.reduce((sum, e) => sum + coachSwingScore(e.swing), 0) / entries.length;
+  if (avg >= 85) return { emoji: '✅', text: 'solide' };
+  if (avg >= 60) return { emoji: '🙂', text: 'meist okay' };
+  if (avg >= 40) return { emoji: '⚠️', text: 'einige Ungenauigkeiten' };
+  return { emoji: '❌', text: 'hier häuften sich die Fehler' };
+}
+
+// Builds the full post-game report from state.gameMoveLog. Returns null if
+// there isn't enough data (i.e. "Zugbewertung" wasn't on during the game).
+function computeGameReport() {
+  const log = state.gameMoveLog;
+  if (!log || log.length < 3) return null; // too little data for a meaningful report
+
+  const counts = { best: 0, good: 0, ok: 0, inaccuracy: 0, mistake: 0 };
+  let totalScore = 0;
+  log.forEach(e => { counts[coachSwingTier(e.swing)]++; totalScore += coachSwingScore(e.swing); });
+  const accuracy = Math.round(totalScore / log.length);
+
+  const opening = log.filter(e => e.moveNumber <= 10);
+  const middlegame = log.filter(e => e.moveNumber > 10 && e.moveNumber <= 25);
+  const endgame = log.filter(e => e.moveNumber > 25);
+
+  const mistakes = log.filter(e => e.swing < -200 && e.tags);
+  const patternCounts = {};
+  mistakes.forEach(m => m.tags.forEach(t => { patternCounts[t] = (patternCounts[t] || 0) + 1; }));
+  const topPatterns = Object.entries(patternCounts).sort((a, b) => b[1] - a[1]).slice(0, 2);
+
+  let worst = null;
+  log.forEach(e => { if (e.tags && (!worst || e.swing < worst.swing)) worst = e; });
+
+  return {
+    accuracy,
+    counts,
+    totalMoves: log.length,
+    phases: {
+      opening: opening.length ? { verdict: phaseVerdict(opening), range: 'Züge 1–10' } : null,
+      middlegame: middlegame.length ? { verdict: phaseVerdict(middlegame), range: 'Züge 11–25' } : null,
+      endgame: endgame.length ? { verdict: phaseVerdict(endgame), range: 'Züge 26+' } : null
+    },
+    topPatterns,
+    worst
+  };
+}
+
+function accuracyLabel(accuracy) {
+  if (accuracy >= 90) return 'hervorragend';
+  if (accuracy >= 78) return 'gut';
+  if (accuracy >= 62) return 'solide';
+  if (accuracy >= 45) return 'ausbaufähig';
+  return 'schwierige Partie';
+}
+
+function renderGameReport() {
+  const report = computeGameReport();
+  const el = document.getElementById('gameReportContent');
+  if (!report) {
+    el.innerHTML = '<div style="opacity:0.7; padding:8px;">Für diese Partie liegen nicht genug Daten vor. Schalte "📈 Zugbewertung" während des Spiels ein, damit die Auswertung berechnet werden kann.</div>';
+    return;
+  }
+
+  let html = '';
+  html += `<div style="font-size:15px; margin-bottom:4px;"><b>Genauigkeit: ${report.accuracy}%</b> (${accuracyLabel(report.accuracy)})</div>`;
+  html += '<div style="margin-bottom:12px; line-height:1.6;">';
+  html += `🌟 Beste Züge: ${report.counts.best}<br>`;
+  html += `✅ Gute Züge: ${report.counts.good}<br>`;
+  html += `🙂 Ordentlich: ${report.counts.ok}<br>`;
+  html += `⚠️ Ungenauigkeiten: ${report.counts.inaccuracy}<br>`;
+  html += `❌ Fehler: ${report.counts.mistake}`;
+  html += '</div>';
+
+  const phaseKeys = ['opening', 'middlegame', 'endgame'];
+  const phaseNames = { opening: 'Eröffnung', middlegame: 'Mittelspiel', endgame: 'Endspiel' };
+  const anyPhase = phaseKeys.some(k => report.phases[k]);
+  if (anyPhase) {
+    html += '<div style="margin-bottom:12px;"><b>Nach Spielphase:</b><br>';
+    phaseKeys.forEach(k => {
+      const p = report.phases[k];
+      if (!p) return;
+      html += `${p.verdict.emoji} ${phaseNames[k]} (${p.range}): ${p.verdict.text}<br>`;
+    });
+    html += '</div>';
+  }
+
+  if (report.topPatterns.length) {
+    html += '<div style="margin-bottom:12px;"><b>Häufigstes Muster:</b><br>';
+    report.topPatterns.forEach(([tag, count]) => {
+      html += `→ ${count}× ${tag}<br>`;
+    });
+    html += '</div>';
+  }
+
+  if (report.worst) {
+    html += '<div style="margin-bottom:12px;"><b>Größter Einzelfehler:</b><br>';
+    html += `Zug ${report.worst.moveNumber}: ${coachMoveLabel(null, report.worst.playerMove)} `;
+    html += `(Bewertungseinbruch: ${report.worst.swing})<br>`;
+    html += `Besser gewesen: ${coachMoveLabel(null, report.worst.betterMove)}`;
+    html += '</div>';
+  }
+
+  let tip;
+  if (report.accuracy >= 90) {
+    tip = 'Sehr präzise gespielt — weiter so!';
+  } else if (report.topPatterns.length) {
+    tip = 'Achte besonders auf: ' + report.topPatterns[0][0].toLowerCase() + '. Das kam in dieser Partie am häufigsten vor.';
+  } else if (report.phases.endgame && report.phases.endgame.verdict.text.includes('Fehler')) {
+    tip = 'Im Endspiel häuften sich die Ungenauigkeiten — nimm dir dort bewusst etwas mehr Zeit.';
+  } else {
+    tip = 'Insgesamt solide — schau dir die größten Einzelfehler in Ruhe an, um weiter zu wachsen.';
+  }
+  html += `<div style="padding-top:8px; border-top:1px solid rgba(255,255,255,0.15);">💡 ${tip}</div>`;
+
+  el.innerHTML = html;
 }
 
 async function getAIMove(game, difficulty, overrides) {
@@ -1762,6 +1953,7 @@ let state = {
   clockRunning: false,
   humanlikeAI: false,
   reviewingMistake: null,
+  gameMoveLog: [],
   resultRecorded: false,
   currentOpeningId: null,
   openingIndex: 0,
@@ -1915,13 +2107,29 @@ function renderMistakesList() {
     return;
   }
   list.forEach((m, idx) => {
-    const card = document.createElement('button');
-    card.className = 'opening-card';
+    const card = document.createElement('div');
+    card.className = 'mistake-card';
     const date = new Date(m.timestamp);
     const dateStr = date.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' }) + ' ' + date.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
     const modeLabel = MODE_LABELS[m.mode] || m.mode;
-    card.innerHTML = `<div class="oc-name"><span>${modeLabel} · ${dateStr}</span><span class="oc-badge review">${m.swing} cp</span></div><div class="oc-desc">${m.verdictText}</div>`;
-    card.addEventListener('click', () => viewMistake(idx));
+
+    const main = document.createElement('button');
+    main.className = 'mistake-card-main';
+    main.innerHTML = `<div class="oc-name"><span>${modeLabel} · ${dateStr}</span><span class="oc-badge review">${m.swing} cp</span></div><div class="oc-desc">${m.verdictText}</div>`;
+    main.addEventListener('click', () => viewMistake(idx));
+
+    const delBtn = document.createElement('button');
+    delBtn.className = 'mistake-delete-btn';
+    delBtn.textContent = '🗑️';
+    delBtn.title = 'Diesen Fehler löschen';
+    delBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      deleteMistake(idx);
+      renderMistakesList();
+    });
+
+    card.appendChild(main);
+    card.appendChild(delBtn);
     el.appendChild(card);
   });
 }
@@ -2189,6 +2397,7 @@ function handleFlagFall(loserColor) {
     ? 'Zeit abgelaufen — du hast gewonnen!'
     : 'Zeit abgelaufen — diesmal gewinnt der Gegner.';
   recordResult(playerWon ? 'win' : 'loss');
+  document.getElementById('resultReportBtn').style.display = state.gameMoveLog.length >= 3 ? 'block' : 'none';
   overlay.classList.add('show');
   renderStatus();
   saveGame();
@@ -2221,6 +2430,7 @@ function showResultModal(status) {
   } else {
     return;
   }
+  document.getElementById('resultReportBtn').style.display = state.gameMoveLog.length >= 3 ? 'block' : 'none';
   overlay.classList.add('show');
 }
 
@@ -2263,6 +2473,7 @@ function newGame(mode, forcedSeed) {
   state.lastMove = null;
   state.reviewIndex = null;
   state._coachBaseline = null;
+  state.gameMoveLog = [];
   document.getElementById('coachSuggestionBox').classList.remove('show');
   document.getElementById('coachEvalBox').classList.remove('show');
   document.getElementById('resultOverlay').classList.remove('show');
@@ -3284,6 +3495,7 @@ function saveGame() {
       posSeed: state.posSeed,
       blitzTimeControl: state.blitzTimeControl,
       blitzIncrement: state.blitzIncrement,
+      gameMoveLog: state.gameMoveLog,
       whiteClock: state.whiteClock,
       blackClock: state.blackClock,
       humanlikeAI: state.humanlikeAI,
@@ -3358,6 +3570,7 @@ function loadGame() {
     state.posSeed = data.posSeed || 1;
     state.blitzTimeControl = data.blitzTimeControl || 300;
     state.blitzIncrement = data.blitzIncrement || 0;
+    state.gameMoveLog = data.gameMoveLog || [];
     state.whiteClock = (data.whiteClock !== undefined) ? data.whiteClock : state.blitzTimeControl;
     state.blackClock = (data.blackClock !== undefined) ? data.blackClock : state.blitzTimeControl;
     state.humanlikeAI = data.humanlikeAI || false;
@@ -3509,6 +3722,14 @@ document.getElementById('resultNewGameBtn').addEventListener('click', () => {
 document.getElementById('resultCloseBtn').addEventListener('click', () => {
   document.getElementById('resultOverlay').classList.remove('show');
 });
+document.getElementById('resultReportBtn').addEventListener('click', () => {
+  renderGameReport();
+  document.getElementById('resultOverlay').classList.remove('show');
+  document.getElementById('gameReportOverlay').classList.add('show');
+});
+document.getElementById('gameReportCloseBtn').addEventListener('click', () => {
+  document.getElementById('gameReportOverlay').classList.remove('show');
+});
 
 document.getElementById('statsBtn').addEventListener('click', () => {
   renderStatsContent();
@@ -3537,6 +3758,12 @@ document.getElementById('mistakesClearBtn').addEventListener('click', () => {
     clearAllMistakes();
     renderMistakesList();
   }
+});
+document.getElementById('mistakeReviewDeleteBtn').addEventListener('click', () => {
+  if (!state.reviewingMistake) return;
+  if (!confirm('Diesen Fehler wirklich löschen?')) return;
+  deleteMistake(state.reviewingMistake.index);
+  closeMistakeReview(); // returns to the (now updated) list
 });
 document.getElementById('mistakeReviewBackBtn').addEventListener('click', () => {
   closeMistakeReview();
@@ -3659,7 +3886,6 @@ document.querySelectorAll('#openingHelpRow .diff-btn').forEach(btn => {
 });
 
 if (!loadGame()) newGame('classic');
-
 </script>
 <script>
   if ('serviceWorker' in navigator) {
