@@ -426,6 +426,7 @@ body.theme-960 .pos960-input input { background: #23255a; color: #eef0ff; }
   <div id="openingSelect" class="opening-list" style="display:none;"></div>
   <div id="trapSelect" class="opening-list" style="display:none;"></div>
   <div id="endgameSelect" class="opening-list" style="display:none;"></div>
+  <div id="tacticLevelBadge" class="opening-progress" style="display:none;"></div>
   <div id="tacticSelect" class="opening-list" style="display:none;"></div>
 
   <div id="openingBackRow" class="opening-back-btn" style="display:none;">
@@ -443,6 +444,7 @@ body.theme-960 .pos960-input input { background: #23255a; color: #eef0ff; }
     <button class="btn secondary" id="endgameBackBtn">← Anderes Endspiel wählen</button>
   </div>
   <div id="tacticBackRow" class="opening-back-btn" style="display:none;">
+    <button class="btn" id="tacticNextBtn" style="display:none;">Nächste Aufgabe →</button>
     <button class="btn secondary" id="tacticBackBtn">← Andere Aufgabe wählen</button>
     <button class="btn secondary" id="tacticSolutionBtn" style="margin-top:8px;">Lösung zeigen</button>
   </div>
@@ -489,6 +491,13 @@ body.theme-960 .pos960-input input { background: #23255a; color: #eef0ff; }
     <div id="mistakeReviewText"></div>
     <button class="btn secondary" id="mistakeReviewDeleteBtn">🗑️ Diesen Fehler löschen</button>
     <button class="btn secondary" id="mistakeReviewBackBtn">← Zurück zur Liste</button>
+  </div>
+
+  <div class="mistake-review-bar" id="quizBar" style="display:none;">
+    <div id="quizProgress" style="font-size:12px; opacity:0.75; margin-bottom:4px;"></div>
+    <div id="quizText"></div>
+    <button class="btn" id="quizNextBtn" style="display:none; margin-top:8px; width:100%;">Weiter →</button>
+    <button class="btn secondary" id="quizStopBtn">✕ Übung beenden</button>
   </div>
 
   <div class="controls board-extras-row" id="boardExtrasRow">
@@ -559,6 +568,9 @@ body.theme-960 .pos960-input input { background: #23255a; color: #eef0ff; }
   <div class="modal" id="mistakesModalBox" style="max-width:420px; width:92%;">
     <div class="result-text" style="margin-bottom:10px;">🔁 Meine Fehler</div>
     <div id="mistakesList" class="opening-list" style="max-height:60vh; overflow-y:auto;"></div>
+    <div class="result-actions">
+      <button class="btn" id="mistakesQuizBtn">🔁 Fehler üben</button>
+    </div>
     <div class="result-actions">
       <button class="btn secondary" id="mistakesClearBtn">Alle löschen</button>
       <button class="btn secondary" id="mistakesCloseBtn">Schließen</button>
@@ -1132,8 +1144,19 @@ const PIECE_CHARS = {
    pushes it over jsDelivr's per-package size limit and makes every file in it
    404/403 regardless of which one is requested. Version 11 predates that bloat
    and is small enough to load reliably. It's an older engine, but still far
-   stronger than any casual human player — plenty for this app's needs. */
+   stronger than any casual human player — plenty for this app's needs.
+
+   The first candidate, './stockfish/', is a same-origin folder in this app's
+   own GitHub repo (next to index.html). Some mobile networks/firewalls block
+   the CDN domains outright (403 on the CDN request itself, before it even
+   reaches jsDelivr/unpkg) — a same-origin file can't be blocked that way,
+   since it's served from the exact same host as the page itself. If that
+   folder isn't present (e.g. right after first setting this up), this entry
+   just fails fast and the app quietly falls through to the CDN mirrors below,
+   exactly as before. */
 const STOCKFISH_CANDIDATES = [
+  './stockfish/',
+  './',   // same files placed directly next to index.html (no folder)
   'https://cdn.jsdelivr.net/npm/stockfish@11.0.0/src/',
   'https://unpkg.com/stockfish@11.0.0/src/'
 ];
@@ -1915,27 +1938,53 @@ const ENDGAMES = [
 ];
 
 const TACTICS = [
-  { id: 'fork1', name: 'Springergabel', category: 'Gabel',
+  { id: 'fork1', name: 'Springergabel', category: 'Gabel', difficulty: 'leicht',
     desc: 'Der weiße Springer kann König und Turm gleichzeitig angreifen. Finde den Zug.',
     pieces: [{type:'k',color:'w',square:'g1'},{type:'n',color:'w',square:'b5'},{type:'k',color:'b',square:'e8'},{type:'r',color:'b',square:'a8'}],
     turn: 'w', correctMove: 'b5c7',
     explanation: 'Sc7+! Der Springer gibt Schach und greift gleichzeitig den Turm a8 an — eine klassische Gabel.' },
-  { id: 'skewer1', name: 'Turmspieß', category: 'Spieß',
+  { id: 'mate1', name: 'Matt in einem Zug', category: 'Matt', difficulty: 'leicht',
+    desc: 'Der schwarze König steckt hinter seinen eigenen Bauern fest. Finde das Matt in einem Zug.',
+    pieces: [{type:'k',color:'w',square:'g1'},{type:'r',color:'w',square:'a1'},{type:'k',color:'b',square:'g8'},{type:'p',color:'b',square:'f7'},{type:'p',color:'b',square:'g7'},{type:'p',color:'b',square:'h7'}],
+    turn: 'w', correctMove: 'a1a8',
+    explanation: 'Ta8#! Der König kann nicht entkommen, seine eigenen Bauern blockieren alle Fluchtfelder — Schachmatt.' },
+  { id: 'skewer2', name: 'Einfacher Spieß', category: 'Spieß', difficulty: 'leicht',
+    desc: 'König und Turm stehen in einer Reihe. Finde den Turmzug, der den König zum Weichen zwingt.',
+    pieces: [{type:'k',color:'w',square:'g1'},{type:'r',color:'w',square:'b1'},{type:'k',color:'b',square:'e4'},{type:'r',color:'b',square:'h4'}],
+    turn: 'w', correctMove: 'b1b4',
+    explanation: 'Tb4+! Der König muss ausweichen — danach gewinnt der Turm den schwarzen Turm auf h4.' },
+  { id: 'skewer1', name: 'Turmspieß', category: 'Spieß', difficulty: 'mittel',
     desc: 'König und Turm stehen auf derselben Linie. Finde den Zug, der beide trifft.',
     pieces: [{type:'k',color:'w',square:'g1'},{type:'r',color:'w',square:'a1'},{type:'k',color:'b',square:'e5'},{type:'r',color:'b',square:'e8'}],
     turn: 'w', correctMove: 'a1e1',
     explanation: 'Te1+! Der König muss von der e-Linie weichen — danach gewinnt Txe8 den Turm.' },
-  { id: 'pin1', name: 'Absolute Fesselung', category: 'Fesselung',
+  { id: 'pin1', name: 'Absolute Fesselung', category: 'Fesselung', difficulty: 'mittel',
     desc: 'Der schwarze Springer ist an seinen König gefesselt. Finde den Zug, der ihn kampflos gewinnt.',
     pieces: [{type:'k',color:'w',square:'g1'},{type:'b',color:'w',square:'b5'},{type:'p',color:'w',square:'d4'},{type:'k',color:'b',square:'e8'},{type:'n',color:'b',square:'c6'}],
     turn: 'w', correctMove: 'd4d5',
     explanation: 'd5! Der Springer darf sich nicht bewegen, ohne den eigenen König dem Läuferschach auszusetzen — der Bauer gewinnt ihn kampflos.' },
-  { id: 'doubleattack1', name: 'Damen-Doppelangriff', category: 'Doppelangriff',
+  { id: 'pin2', name: 'Fesselung ausnutzen', category: 'Fesselung', difficulty: 'mittel',
+    desc: 'Der schwarze Springer ist an seinen König gefesselt und wird von niemandem verteidigt. Finde den Zug, der ihn gewinnt.',
+    pieces: [{type:'k',color:'w',square:'g1'},{type:'b',color:'w',square:'b5'},{type:'r',color:'w',square:'c1'},{type:'k',color:'b',square:'e8'},{type:'n',color:'b',square:'c6'}],
+    turn: 'w', correctMove: 'c1c6',
+    explanation: 'Txc6! Der Springer ist durch den Läufer an den König gefesselt und bleibt ungeschützt — der Turm gewinnt ihn kampflos.' },
+  { id: 'fork2', name: 'Springer-Doppelangriff', category: 'Gabel', difficulty: 'mittel',
+    desc: 'Ein Springerzug gibt Schach und greift gleichzeitig die Dame an. Finde ihn.',
+    pieces: [{type:'k',color:'w',square:'g1'},{type:'n',color:'w',square:'d5'},{type:'k',color:'b',square:'e8'},{type:'q',color:'b',square:'h5'}],
+    turn: 'w', correctMove: 'd5f6',
+    explanation: 'Sf6+! Der Springer gibt Schach und greift gleichzeitig die Dame auf h5 an — sie ist nicht mehr zu retten.' },
+  { id: 'doubleattack1', name: 'Damen-Doppelangriff', category: 'Doppelangriff', difficulty: 'schwer',
     desc: 'Turm und Springer stehen ungeschützt auf derselben Reihe. Finde den Damenzug, der beide angreift.',
     pieces: [{type:'k',color:'w',square:'g1'},{type:'q',color:'w',square:'d1'},{type:'k',color:'b',square:'h8'},{type:'r',color:'b',square:'a6'},{type:'n',color:'b',square:'g6'}],
     turn: 'w', correctMove: 'd1d6',
-    explanation: 'Dd6! Die Dame greift Turm a6 und Springer g6 gleichzeitig an — Schwarz kann nur eine der beiden Figuren retten.' }
+    explanation: 'Dd6! Die Dame greift Turm a6 und Springer g6 gleichzeitig an — Schwarz kann nur eine der beiden Figuren retten.' },
+  { id: 'doubleattack2', name: 'Verdeckter Doppelangriff', category: 'Doppelangriff', difficulty: 'schwer',
+    desc: 'Turm und Springer stehen ungeschützt, aber nicht auf derselben Linie. Finde das Feld, von dem die Dame beide gleichzeitig angreift.',
+    pieces: [{type:'k',color:'w',square:'g1'},{type:'q',color:'w',square:'d2'},{type:'k',color:'b',square:'e8'},{type:'r',color:'b',square:'a8'},{type:'n',color:'b',square:'b6'}],
+    turn: 'w', correctMove: 'd2a5',
+    explanation: 'Da5! Von hier greift die Dame über die a-Linie den Turm a8 und über die Diagonale gleichzeitig den Springer b6 an.' }
 ];
+const TACTIC_DIFF_ORDER = ['leicht', 'mittel', 'schwer'];
 
 let state = {
   mode: 'classic',
@@ -1976,7 +2025,12 @@ let state = {
   personality: 'balanced',
   coachSuggest: false,
   coachEvaluate: false,
-  _coachBaseline: null
+  _coachBaseline: null,
+  quizActive: false,
+  quizQueue: [],
+  quizPos: 0,
+  quizCorrectCount: 0,
+  quizAwaitingNext: false
 };
 
 const STORAGE_KEY = 'schach_app_save_v1';
@@ -2058,7 +2112,10 @@ function saveMistakesList(list) {
 // no need to store a FEN or full board snapshot.
 function recordMistake(entry) {
   const list = loadMistakes();
-  list.unshift(entry);
+  // box/mastered drive the spaced-repetition quiz below: box starts at 1 and
+  // rises as the user solves this mistake correctly again; once it reaches 3
+  // the mistake is considered learned and drops out of the quiz rotation.
+  list.unshift(Object.assign({ box: 1, mastered: false }, entry));
   if (list.length > MAX_SAVED_MISTAKES) list.length = MAX_SAVED_MISTAKES;
   saveMistakesList(list);
 }
@@ -2115,7 +2172,8 @@ function renderMistakesList() {
 
     const main = document.createElement('button');
     main.className = 'mistake-card-main';
-    main.innerHTML = `<div class="oc-name"><span>${modeLabel} · ${dateStr}</span><span class="oc-badge review">${m.swing} cp</span></div><div class="oc-desc">${m.verdictText}</div>`;
+    const masteryTag = m.mastered ? '🌟 Gemeistert · ' : '';
+    main.innerHTML = `<div class="oc-name"><span>${modeLabel} · ${dateStr}</span><span class="oc-badge review">${m.swing} cp</span></div><div class="oc-desc">${masteryTag}${m.verdictText}</div>`;
     main.addEventListener('click', () => viewMistake(idx));
 
     const delBtn = document.createElement('button');
@@ -2195,6 +2253,146 @@ function exitMistakeReviewToLiveGame() {
   loadGame(); // rebuilds the real, live game + mode + UI state from storage
 }
 
+/* ==================== Mistake quiz (spaced repetition) ==================== */
+// A lightweight 3-box Leitner system: each saved mistake starts at box 1.
+// Answering it correctly in the quiz raises its box; reaching box 3 marks it
+// "mastered" and removes it from the active rotation. A wrong guess resets
+// it to box 1. No real moves are played on the board — the quiz only draws
+// arrows for feedback, the same way the plain mistake review does.
+
+function startMistakeQuiz() {
+  const list = loadMistakes();
+  const due = list.map((m, i) => i).filter(i => !list[i].mastered);
+  const el = document.getElementById('mistakesList');
+  if (!due.length) {
+    const msg = document.createElement('div');
+    msg.style.cssText = 'padding:8px; opacity:0.75;';
+    msg.textContent = list.length
+      ? '🌟 Alle gespeicherten Fehler sind bereits gemeistert!'
+      : 'Noch keine Fehler gespeichert zum Üben.';
+    el.insertBefore(msg, el.firstChild);
+    return;
+  }
+  for (let i = due.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [due[i], due[j]] = [due[j], due[i]];
+  }
+  state.quizQueue = due;
+  state.quizPos = 0;
+  state.quizCorrectCount = 0;
+  document.getElementById('mistakesOverlay').classList.remove('show');
+  loadQuizItem();
+}
+
+function loadQuizItem() {
+  const list = loadMistakes();
+  const idx = state.quizQueue[state.quizPos];
+  const m = list[idx];
+  if (!m) { finishQuiz(); return; }
+
+  state.quizActive = true;
+  state.quizAwaitingNext = false;
+
+  const fresh = m.chess960
+    ? new ChessGame({ chess960: true, seed: m.posSeed })
+    : new ChessGame({ chess960: false });
+  for (const mv of m.historyBeforeMove) {
+    fresh.move({ from: mv.from, to: mv.to, castle: mv.castle, promoteTo: mv.promoteTo });
+  }
+  state.game = fresh;
+  state.selected = null;
+  state.legalForSelected = [];
+  state.playerColor = fresh.turn;
+  state.mode = 'classic';
+  applyModeUI();
+  render();
+  clearBoardArrows();
+
+  document.querySelector('.board-row').style.display = '';
+  document.getElementById('mainControlsRow').style.display = 'none';
+  document.getElementById('boardExtrasRow').style.display = 'none';
+  document.getElementById('timelineRow').style.display = 'none';
+  document.querySelector('.captured-row').style.display = 'none';
+  document.getElementById('diffRow').style.display = 'none';
+  document.getElementById('personalityRow').style.display = 'none';
+  document.getElementById('coachRow').style.display = 'none';
+  document.getElementById('coachSuggestionBox').classList.remove('show');
+  document.getElementById('coachEvalBox').classList.remove('show');
+
+  document.getElementById('quizBar').style.display = 'block';
+  document.getElementById('quizNextBtn').style.display = 'none';
+  document.getElementById('quizProgress').textContent = 'Aufgabe ' + (state.quizPos + 1) + ' von ' + state.quizQueue.length;
+  document.getElementById('quizText').textContent = '🧩 Finde den besseren Zug für ' + (fresh.turn === 'w' ? 'Weiß' : 'Schwarz') + '!';
+  document.getElementById('statusBar').textContent = '🔁 Fehler üben — finde den besseren Zug';
+}
+
+function attemptQuizMove(move) {
+  if (state.quizAwaitingNext) return;
+  const list = loadMistakes();
+  const idx = state.quizQueue[state.quizPos];
+  const m = list[idx];
+  if (!m) return;
+
+  const correct = movesMatch(move.from, move.to, m.betterMove);
+  state.quizAwaitingNext = true;
+  state.selected = null;
+  state.legalForSelected = [];
+  clearBoardArrows();
+  render();
+
+  if (correct) {
+    m.box = Math.min(3, (m.box || 1) + 1);
+    m.mastered = m.box >= 3;
+    state.quizCorrectCount++;
+    drawBoardArrow(m.betterMove.from, m.betterMove.to, 'green');
+    document.getElementById('quizText').innerHTML = '✅ Richtig! ' + m.explanation +
+      (m.mastered ? '<br>🌟 Diesen Fehler hast du jetzt gemeistert.' : '');
+  } else {
+    m.box = 1;
+    m.mastered = false;
+    drawBoardArrow(move.from, move.to, 'red');
+    drawBoardArrow(m.betterMove.from, m.betterMove.to, 'green');
+    document.getElementById('quizText').innerHTML = '❌ Das war es nicht — besser: ' +
+      coachMoveLabel(state.game, m.betterMove) + ' — ' + m.explanation;
+  }
+  list[idx] = m;
+  saveMistakesList(list);
+  document.getElementById('quizNextBtn').style.display = 'block';
+}
+
+function advanceQuiz() {
+  state.quizPos++;
+  if (state.quizPos >= state.quizQueue.length) {
+    finishQuiz();
+  } else {
+    loadQuizItem();
+  }
+}
+
+function finishQuiz() {
+  const attempted = Math.min(state.quizPos + (state.quizAwaitingNext ? 1 : 0), state.quizQueue.length);
+  const correct = state.quizCorrectCount;
+  state.quizActive = false;
+  state.quizAwaitingNext = false;
+  clearBoardArrows();
+  document.getElementById('quizBar').style.display = 'none';
+  document.getElementById('mainControlsRow').style.display = '';
+  document.getElementById('boardExtrasRow').style.display = '';
+  document.getElementById('timelineRow').style.display = '';
+  document.querySelector('.captured-row').style.display = '';
+  loadGame(); // rebuilds the real, live game + mode + UI state from storage
+
+  document.getElementById('mistakesOverlay').classList.add('show');
+  renderMistakesList();
+  if (attempted > 0) {
+    const el = document.getElementById('mistakesList');
+    const summary = document.createElement('div');
+    summary.style.cssText = 'padding:8px; margin-bottom:8px; background:rgba(52,211,153,0.15); border-radius:8px;';
+    summary.textContent = '🔁 Übung beendet: ' + correct + ' von ' + attempted + ' richtig gelöst.';
+    el.insertBefore(summary, el.firstChild);
+  }
+}
+
 const STATS_KEY = 'schach_app_stats_v1';
 
 function loadStats() {
@@ -2219,6 +2417,42 @@ function recordResult(outcome) {
   bucket[state.difficulty] = bucket[state.difficulty] || emptyRecord();
   bucket[state.difficulty][key]++;
   saveStats(stats);
+  recordHistoryEntry(outcome);
+}
+
+/* ==================== Progress history (trend over multiple games) ==================== */
+
+const HISTORY_KEY = 'schach_app_history_v1';
+const MAX_HISTORY = 60;
+
+function loadHistory() {
+  try {
+    const raw = localStorage.getItem(HISTORY_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch (e) { /* ignore */ }
+  return [];
+}
+
+function saveHistory(list) {
+  try { localStorage.setItem(HISTORY_KEY, JSON.stringify(list)); } catch (e) { /* ignore */ }
+}
+
+// Called right after recordResult() for every finished game. Uses
+// computeGameReport() (same data the post-game report is built from) to also
+// capture an accuracy score when available, so the trend reflects play
+// quality, not just win/loss.
+function recordHistoryEntry(outcome) {
+  const report = computeGameReport();
+  const list = loadHistory();
+  list.push({
+    timestamp: Date.now(),
+    mode: state.mode,
+    difficulty: state.difficulty,
+    outcome, // 'win' | 'loss' | 'draw'
+    accuracy: report ? report.accuracy : null
+  });
+  if (list.length > MAX_HISTORY) list.splice(0, list.length - MAX_HISTORY);
+  saveHistory(list);
 }
 
 const DIFF_LABELS = { beginner: '🟢 Einsteiger', intermediate: '🟡 Fortgeschr.', strong: '🟠 Stark', master: '🔴 Meister' };
@@ -2241,7 +2475,53 @@ function renderStatsContent() {
     if (!any) html += `<div style="opacity:0.6;">Noch keine Partien gespielt.</div>`;
     html += '<div style="height:10px;"></div>';
   }
+  html += renderHistoryTrendHTML();
   el.innerHTML = html;
+}
+
+// Builds a small inline SVG sparkline + a short trend verdict from the
+// accuracy values in the progress history (games where "Zugbewertung" was
+// on long enough to produce a post-game report).
+function renderHistoryTrendHTML() {
+  const list = loadHistory();
+  const withAccuracy = list.filter(e => typeof e.accuracy === 'number');
+  let html = '<div style="border-top:1px solid rgba(255,255,255,0.15); padding-top:10px; margin-top:4px;">';
+  html += '<strong>📈 Fortschritt (Genauigkeit über Zeit)</strong><br>';
+  if (withAccuracy.length < 3) {
+    html += '<div style="opacity:0.6; margin-top:6px;">Noch zu wenige ausgewertete Partien (mind. 3, mit eingeschalteter "📈 Zugbewertung") für einen Trend.</div>';
+    html += '</div>';
+    return html;
+  }
+
+  const recent = withAccuracy.slice(-20);
+  const w = 280, h = 46, pad = 4;
+  const stepX = recent.length > 1 ? (w - 2 * pad) / (recent.length - 1) : 0;
+  const pts = recent.map((e, i) => {
+    const x = pad + i * stepX;
+    const y = pad + (1 - e.accuracy / 100) * (h - 2 * pad);
+    return x.toFixed(1) + ',' + y.toFixed(1);
+  }).join(' ');
+  html += `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="display:block; margin:8px 0;">`;
+  html += `<polyline points="${pts}" fill="none" stroke="#34d399" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+  html += '</svg>';
+
+  const last10 = withAccuracy.slice(-10);
+  const prev10 = withAccuracy.slice(-20, -10);
+  const avg = arr => Math.round(arr.reduce((s, e) => s + e.accuracy, 0) / arr.length);
+  const lastAvg = avg(last10);
+  if (prev10.length >= 3) {
+    const prevAvg = avg(prev10);
+    const diff = lastAvg - prevAvg;
+    let verdict;
+    if (diff >= 4) verdict = '📈 Du wirst besser: Ø ' + lastAvg + '% (davor Ø ' + prevAvg + '%).';
+    else if (diff <= -4) verdict = '📉 Etwas schwächer zuletzt: Ø ' + lastAvg + '% (davor Ø ' + prevAvg + '%).';
+    else verdict = '➡️ Stabil: Ø ' + lastAvg + '% in den letzten ' + last10.length + ' Partien.';
+    html += '<div>' + verdict + '</div>';
+  } else {
+    html += '<div>Ø Genauigkeit der letzten ' + last10.length + ' Partien: ' + lastAvg + '%.</div>';
+  }
+  html += '</div>';
+  return html;
 }
 
 function isGameOverStatus(status) {
@@ -2747,16 +3027,83 @@ function startEndgame(endgameId) {
 
 /* ==================== Tactics puzzles ==================== */
 
+const TACTICS_LEVEL_KEY = 'schach_app_tactics_level_v1';
+const TACTIC_LEVEL_LABELS = { leicht: '🟢 Leicht', mittel: '🟡 Mittel', schwer: '🔴 Schwer' };
+
+function loadTacticsLevel() {
+  try {
+    const raw = localStorage.getItem(TACTICS_LEVEL_KEY);
+    if (raw) {
+      const data = JSON.parse(raw);
+      if (TACTIC_DIFF_ORDER.includes(data.level)) return data;
+    }
+  } catch (e) { /* ignore */ }
+  return { level: 'mittel', streak: 0, lastId: null };
+}
+
+function saveTacticsLevel(data) {
+  try { localStorage.setItem(TACTICS_LEVEL_KEY, JSON.stringify(data)); } catch (e) { /* ignore */ }
+}
+
+// Simple adaptive ladder: two correct answers in a row at the current level
+// move you up a tier; one miss (wrong guess, or using "Lösung zeigen") moves
+// you back down. Level never goes below 'leicht' or above 'schwer'.
+function recordTacticOutcome(correct) {
+  const data = loadTacticsLevel();
+  const idx = TACTIC_DIFF_ORDER.indexOf(data.level);
+  if (correct) {
+    data.streak = (data.streak || 0) + 1;
+    if (data.streak >= 2 && idx < TACTIC_DIFF_ORDER.length - 1) {
+      data.level = TACTIC_DIFF_ORDER[idx + 1];
+      data.streak = 0;
+    }
+  } else {
+    data.streak = 0;
+    if (idx > 0) data.level = TACTIC_DIFF_ORDER[idx - 1];
+  }
+  saveTacticsLevel(data);
+  return data;
+}
+
+function pickNextTactic() {
+  const data = loadTacticsLevel();
+  const pool = TACTICS.filter(t => t.difficulty === data.level && t.id !== data.lastId);
+  const choices = pool.length ? pool : TACTICS.filter(t => t.difficulty === data.level);
+  const pick = choices[Math.floor(Math.random() * choices.length)] || TACTICS[0];
+  data.lastId = pick.id;
+  saveTacticsLevel(data);
+  return pick;
+}
+
+function renderTacticLevelBadge() {
+  const el = document.getElementById('tacticLevelBadge');
+  if (!el) return;
+  const inTactic = !!state.currentTacticId;
+  if (state.mode !== 'openings' || state.openingsSection !== 'tactics' || inTactic) { el.style.display = 'none'; return; }
+  const data = loadTacticsLevel();
+  el.style.display = 'block';
+  el.textContent = 'Dein Niveau: ' + (TACTIC_LEVEL_LABELS[data.level] || data.level) + ' — passt sich automatisch an deine Treffer an';
+}
+
 function renderTacticSelect() {
   const el = document.getElementById('tacticSelect');
   el.innerHTML = '';
+
+  const autoCard = document.createElement('button');
+  autoCard.className = 'opening-card';
+  const data = loadTacticsLevel();
+  autoCard.innerHTML = `<div class="oc-name"><span>🎯 Automatisch üben</span><span class="oc-badge new">${TACTIC_LEVEL_LABELS[data.level] || data.level}</span></div><div class="oc-desc">Die App wählt die nächste Aufgabe passend zu deinem aktuellen Niveau.</div>`;
+  autoCard.addEventListener('click', () => startTactic(pickNextTactic().id));
+  el.appendChild(autoCard);
+
   TACTICS.forEach(t => {
     const card = document.createElement('button');
     card.className = 'opening-card';
-    card.innerHTML = `<div class="oc-name"><span>🎯 ${t.name}</span><span class="oc-badge new">${t.category}</span></div><div class="oc-desc">${t.desc}</div>`;
+    card.innerHTML = `<div class="oc-name"><span>🎯 ${t.name}</span><span class="oc-badge new">${t.category} · ${TACTIC_LEVEL_LABELS[t.difficulty] || t.difficulty}</span></div><div class="oc-desc">${t.desc}</div>`;
     card.addEventListener('click', () => startTactic(t.id));
     el.appendChild(card);
   });
+  renderTacticLevelBadge();
 }
 
 function startTactic(tacticId) {
@@ -2771,6 +3118,7 @@ function startTactic(tacticId) {
   state.playerColor = tac.turn;
   state.game = new ChessGame({ customPieces: tac.pieces, turn: tac.turn });
   applyModeUI();
+  document.getElementById('tacticNextBtn').style.display = 'none';
   render();
   showOpeningFeedback('🧩 Finde den Zug!', 'hint');
   saveGame();
@@ -2787,8 +3135,10 @@ function attemptTacticMove(move) {
     state.lastMove = { from: found.from, to: found.to };
     playMoveFeedback(!!found.capture);
     state.tacticSolved = true;
+    const data = recordTacticOutcome(true);
     render();
-    showOpeningFeedback('✅ ' + tac.explanation, 'correct');
+    showOpeningFeedback('✅ ' + tac.explanation + ' (Niveau: ' + (TACTIC_LEVEL_LABELS[data.level] || data.level) + ')', 'correct');
+    document.getElementById('tacticNextBtn').style.display = 'block';
     checkGameEndModal();
     saveGame();
   } else {
@@ -2808,8 +3158,10 @@ function showTacticSolution() {
     playMoveFeedback(!!found.capture);
   }
   state.tacticSolved = true;
+  recordTacticOutcome(false);
   render();
   showOpeningFeedback('💡 ' + tac.explanation, 'correct');
+  document.getElementById('tacticNextBtn').style.display = 'block';
   checkGameEndModal();
   saveGame();
 }
@@ -3015,6 +3367,7 @@ function applyModeUI() {
   document.getElementById('trapSelect').style.display = (isOpeningsMode && section === 'traps' && !inTrap) ? 'flex' : 'none';
   document.getElementById('endgameSelect').style.display = (isOpeningsMode && section === 'endgames' && !inEndgame) ? 'flex' : 'none';
   document.getElementById('tacticSelect').style.display = (isOpeningsMode && section === 'tactics' && !inTactic) ? 'flex' : 'none';
+  document.getElementById('tacticLevelBadge').style.display = (isOpeningsMode && section === 'tactics' && !inTactic) ? 'block' : 'none';
 
   document.getElementById('openingBackRow').style.display = inLine ? 'block' : 'none';
   document.getElementById('trapBackRow').style.display = inTrap ? 'block' : 'none';
@@ -3249,6 +3602,7 @@ function renderStatus() {
 function onSquareClick(r, c) {
   if (state.aiThinking) return;
   if (state.reviewingMistake) return; // read-only while viewing a saved mistake
+  if (state.quizActive && state.quizAwaitingNext) return; // read-only until "Weiter" in the mistake quiz
   if (state.reviewIndex !== null) return; // read-only while scrubbing the timeline
   if (state.mode === 'openings' && state.currentTrapId) {
     const trap = TRAPS.find(t => t.id === state.currentTrapId);
@@ -3282,6 +3636,10 @@ function onSquareClick(r, c) {
 }
 
 function handleMoveSelection(move) {
+  if (state.quizActive) {
+    attemptQuizMove(move);
+    return;
+  }
   if (state.mode === 'openings' && state.currentTrapId) {
     attemptTrapMove(move);
     return;
@@ -3739,8 +4097,9 @@ document.getElementById('statsCloseBtn').addEventListener('click', () => {
   document.getElementById('statsOverlay').classList.remove('show');
 });
 document.getElementById('statsResetBtn').addEventListener('click', () => {
-  if (confirm('Wirklich die gesamte Sieg/Niederlage-Statistik löschen? Das kann nicht rückgängig gemacht werden.')) {
+  if (confirm('Wirklich die gesamte Statistik und den Fortschrittsverlauf löschen? Das kann nicht rückgängig gemacht werden.')) {
     saveStats({ classic: {}, '960': {}, blitz: {} });
+    saveHistory([]);
     renderStatsContent();
   }
 });
@@ -3767,6 +4126,15 @@ document.getElementById('mistakeReviewDeleteBtn').addEventListener('click', () =
 });
 document.getElementById('mistakeReviewBackBtn').addEventListener('click', () => {
   closeMistakeReview();
+});
+document.getElementById('mistakesQuizBtn').addEventListener('click', () => {
+  startMistakeQuiz();
+});
+document.getElementById('quizNextBtn').addEventListener('click', () => {
+  advanceQuiz();
+});
+document.getElementById('quizStopBtn').addEventListener('click', () => {
+  finishQuiz();
 });
 
 document.getElementById('backupOpenBtn').addEventListener('click', () => {
@@ -3860,6 +4228,9 @@ document.getElementById('tacticBackBtn').addEventListener('click', () => {
 });
 document.getElementById('tacticSolutionBtn').addEventListener('click', () => {
   showTacticSolution();
+});
+document.getElementById('tacticNextBtn').addEventListener('click', () => {
+  startTactic(pickNextTactic().id);
 });
 
 document.querySelectorAll('#openingsSubNav .diff-btn').forEach(btn => {
