@@ -372,11 +372,14 @@ body.theme-960 .pos960-input input { background: #23255a; color: #eef0ff; }
   </div>
 
   <div class="diff-row" id="diffRow">
+    <button class="diff-btn" data-diff="novice">🟣 Anfänger</button>
     <button class="diff-btn" data-diff="beginner">🟢 Einsteiger</button>
     <button class="diff-btn active" data-diff="intermediate">🟡 Fortgeschr.</button>
     <button class="diff-btn" data-diff="strong">🟠 Stark</button>
-    <button class="diff-btn" data-diff="master">🔴 Meister</button>
+    <button class="diff-btn" data-diff="expert">🔴 Experte</button>
+    <button class="diff-btn" data-diff="master">⚫ Meister</button>
   </div>
+  <div id="diffEloHint" style="font-size:12px; opacity:0.7; margin:-8px 0 12px;"></div>
 
   <div class="diff-row" id="personalityRow">
     <button class="diff-btn active" data-personality="balanced">⚖️ Ausgewogen</button>
@@ -535,6 +538,7 @@ body.theme-960 .pos960-input input { background: #23255a; color: #eef0ff; }
   <div class="modal" id="resultModalBox">
     <div class="result-emoji" id="resultEmoji">🏆</div>
     <div class="result-text" id="resultText">Schachmatt!</div>
+    <div id="resultEloLine" style="font-size:14px; opacity:0.85; margin-bottom:10px;"></div>
     <div class="result-actions">
       <button class="btn secondary" id="resultReportBtn" style="display:none;">📋 Auswertung ansehen</button>
       <button class="btn" id="resultNewGameBtn">Neue Partie</button>
@@ -1102,7 +1106,7 @@ function chooseAIMove(game, difficulty, personality){
   const color = game.turn;
   const maximizing = color==='w';
 
-  let depth = {beginner:1, intermediate:2, strong:3, master:4}[difficulty] || 2;
+  let depth = {novice:1, beginner:1, intermediate:2, strong:3, expert:3, master:4}[difficulty] || 2;
   // In simplified endgame positions the branching factor is tiny, so deeper
   // search is cheap — and it's needed to actually convert basic mating
   // techniques (K+R vs K, K+2B vs K) that naive shallow search tends to
@@ -1126,7 +1130,8 @@ function chooseAIMove(game, difficulty, personality){
     }
   }
   // beginner: add some randomness among near-best moves
-  if (difficulty==='beginner' && Math.random()<0.4){
+  const randChance = {novice:0.6, beginner:0.3, intermediate:0.06}[difficulty] || 0;
+  if (randChance && Math.random()<randChance){
     return moves[Math.floor(Math.random()*moves.length)];
   }
   return bestMoves[Math.floor(Math.random()*bestMoves.length)];
@@ -1161,12 +1166,21 @@ const STOCKFISH_CANDIDATES = [
   'https://unpkg.com/stockfish@11.0.0/src/'
 ];
 const STOCKFISH_LOAD_TIMEOUT_MS = 8000;
+// Six strength tiers. "elo" is only a rough estimate used for the player's
+// own Elo rating (not an official rating). blunderChance = probability that
+// the AI plays a completely random legal move instead of its engine move,
+// which is what makes the lowest tiers genuinely beatable for beginners
+// (Stockfish's own Skill Level 0 is still far too strong for them).
+const DIFF_ORDER = ['novice', 'beginner', 'intermediate', 'strong', 'expert', 'master'];
 const STOCKFISH_DIFF_SETTINGS = {
-  beginner:     { skill: 1,  movetime: 300 },
-  intermediate: { skill: 6,  movetime: 500 },
-  strong:       { skill: 13, movetime: 900 },
-  master:       { skill: 20, movetime: 1400 }
+  novice:       { skill: 0,  movetime: 40,   blunderChance: 0.50, elo: 400 },
+  beginner:     { skill: 0,  movetime: 80,   blunderChance: 0.28, elo: 700 },
+  intermediate: { skill: 4,  movetime: 250,  blunderChance: 0.07, elo: 1100 },
+  strong:       { skill: 9,  movetime: 500,  blunderChance: 0,    elo: 1500 },
+  expert:       { skill: 15, movetime: 900,  blunderChance: 0,    elo: 1900 },
+  master:       { skill: 20, movetime: 1400, blunderChance: 0,    elo: 2300 }
 };
+const DIFF_LABELS = { novice: '🟣 Anfänger', beginner: '🟢 Einsteiger', intermediate: '🟡 Fortgeschr.', strong: '🟠 Stark', expert: '🔴 Experte', master: '⚫ Meister' };
 
 function loadScriptTag(url) {
   return new Promise((resolve, reject) => {
@@ -1742,6 +1756,10 @@ async function getAIMove(game, difficulty, overrides) {
     setEngineNotice(null);
     const baseSettings = STOCKFISH_DIFF_SETTINGS[difficulty] || STOCKFISH_DIFF_SETTINGS.intermediate;
     const settings = overrides ? { ...baseSettings, ...overrides } : baseSettings;
+    if (settings.blunderChance && Math.random() < settings.blunderChance) {
+      const all = game.legalMoves(game.turn);
+      if (all.length) return all[Math.floor(Math.random() * all.length)];
+    }
     const fen = game.toFEN(game.chess960);
     const result = await stockfishEngine.getBestMoveUCI(fen, { ...settings, chess960: game.chess960, multiPV: usePersonality ? 3 : 1 });
 
@@ -2229,6 +2247,7 @@ function viewMistake(index) {
   document.getElementById('timelineRow').style.display = 'none';
   document.querySelector('.captured-row').style.display = 'none';
   document.getElementById('diffRow').style.display = 'none';
+  document.getElementById('diffEloHint').style.display = 'none';
   document.getElementById('personalityRow').style.display = 'none';
   document.getElementById('coachRow').style.display = 'none';
   document.getElementById('coachSuggestionBox').classList.remove('show');
@@ -2314,6 +2333,7 @@ function loadQuizItem() {
   document.getElementById('timelineRow').style.display = 'none';
   document.querySelector('.captured-row').style.display = 'none';
   document.getElementById('diffRow').style.display = 'none';
+  document.getElementById('diffEloHint').style.display = 'none';
   document.getElementById('personalityRow').style.display = 'none';
   document.getElementById('coachRow').style.display = 'none';
   document.getElementById('coachSuggestionBox').classList.remove('show');
@@ -2417,7 +2437,61 @@ function recordResult(outcome) {
   bucket[state.difficulty] = bucket[state.difficulty] || emptyRecord();
   bucket[state.difficulty][key]++;
   saveStats(stats);
+  const elo = updateElo(state.mode, state.difficulty, outcome);
+  const eloEl = document.getElementById('resultEloLine');
+  if (eloEl) {
+    eloEl.textContent = elo
+      ? 'Deine Wertung: ' + elo.after + ' Elo (' + (elo.delta >= 0 ? '+' : '') + elo.delta + ')'
+      : '';
+  }
   recordHistoryEntry(outcome);
+  updateDiffEloHint();
+}
+
+/* ==================== Player Elo rating ==================== */
+// Standard Elo update against the AI tier's estimated rating. K is larger for
+// the first 10 games so the rating finds your level quickly. Tracked per mode
+// (Normal / Chess960 / Blitz), since those play quite differently.
+const ELO_KEY = 'schach_app_elo_v1';
+const ELO_START = 800;
+
+function loadElo() {
+  let data = {};
+  try { data = JSON.parse(localStorage.getItem(ELO_KEY)) || {}; } catch (e) { data = {}; }
+  for (const m of ['classic', '960', 'blitz']) {
+    if (!data[m]) data[m] = { rating: ELO_START, games: 0, peak: ELO_START };
+  }
+  return data;
+}
+
+function saveElo(data) {
+  try { localStorage.setItem(ELO_KEY, JSON.stringify(data)); } catch (e) { /* ignore */ }
+}
+
+function updateElo(mode, difficulty, outcome) {
+  if (!['classic', '960', 'blitz'].includes(mode)) return null;
+  const opp = (STOCKFISH_DIFF_SETTINGS[difficulty] || STOCKFISH_DIFF_SETTINGS.intermediate).elo;
+  const data = loadElo();
+  const e = data[mode];
+  const score = outcome === 'win' ? 1 : outcome === 'draw' ? 0.5 : 0;
+  const expected = 1 / (1 + Math.pow(10, (opp - e.rating) / 400));
+  const K = e.games < 10 ? 40 : 24;
+  const before = e.rating;
+  const after = Math.max(100, Math.round(before + K * (score - expected)));
+  e.rating = after;
+  e.games += 1;
+  e.peak = Math.max(e.peak || after, after);
+  saveElo(data);
+  return { before, after, delta: after - before };
+}
+
+function updateDiffEloHint() {
+  const el = document.getElementById('diffEloHint');
+  if (!el) return;
+  const d = STOCKFISH_DIFF_SETTINGS[state.difficulty];
+  if (!d || !isCoachEligibleMode(state.mode)) { el.textContent = ''; return; }
+  const mine = loadElo()[state.mode];
+  el.textContent = 'Gegner ca. ' + d.elo + ' Elo · Deine Wertung: ' + (mine ? mine.rating : ELO_START);
 }
 
 /* ==================== Progress history (trend over multiple games) ==================== */
@@ -2455,18 +2529,22 @@ function recordHistoryEntry(outcome) {
   saveHistory(list);
 }
 
-const DIFF_LABELS = { beginner: '🟢 Einsteiger', intermediate: '🟡 Fortgeschr.', strong: '🟠 Stark', master: '🔴 Meister' };
 const MODE_LABELS = { classic: 'Normal', '960': 'Chess960', blitz: 'Blitzschach' };
 
 function renderStatsContent() {
   const stats = loadStats();
   const el = document.getElementById('statsContent');
-  let html = '';
+  let html = '<div style="margin-bottom:12px;"><strong>🏅 Deine Wertung (Elo)</strong>';
+  const elo = loadElo();
+  for (const m of ['classic', '960', 'blitz']) {
+    html += `<div>${MODE_LABELS[m]}: ${elo[m].rating} (${elo[m].games} Partien, Bestwert ${elo[m].peak})</div>`;
+  }
+  html += '<div style="opacity:0.6; font-size:12px; margin-top:4px;">Gegner-Elo sind grobe Schätzwerte, keine offiziellen Zahlen.</div></div>';
   for (const modeKey of ['classic', '960', 'blitz']) {
     html += `<div style="margin-bottom:8px;"><strong>${MODE_LABELS[modeKey]}</strong></div>`;
     const bucket = stats[modeKey] || {};
     let any = false;
-    for (const diffKey of ['beginner', 'intermediate', 'strong', 'master']) {
+    for (const diffKey of DIFF_ORDER) {
       const r = bucket[diffKey];
       if (!r || (r.w === 0 && r.l === 0 && r.d === 0)) continue;
       any = true;
@@ -3329,11 +3407,13 @@ function maybeTriggerAIOpening() {
 }
 
 function applyModeUI() {
+  updateDiffEloHint();
   const meta = MODE_META[state.mode];
   document.body.className = meta.theme;
   document.getElementById('titleText').textContent = meta.title;
   document.getElementById('subtitleText').textContent = meta.subtitle;
   document.getElementById('diffRow').style.display = meta.diff ? 'flex' : 'none';
+  document.getElementById('diffEloHint').style.display = meta.diff ? 'block' : 'none';
   document.getElementById('personalityRow').style.display = meta.diff ? 'flex' : 'none';
   document.getElementById('coachRow').style.display = meta.diff ? 'flex' : 'none';
   document.getElementById('blitzTimeRow').style.display = state.mode === 'blitz' ? 'flex' : 'none';
@@ -3885,7 +3965,10 @@ function exportBackup() {
     exportedAt: new Date().toISOString(),
     save: localStorage.getItem(STORAGE_KEY),
     stats: localStorage.getItem(STATS_KEY),
-    openingStats: localStorage.getItem(OPENING_STATS_KEY)
+    openingStats: localStorage.getItem(OPENING_STATS_KEY),
+    elo: localStorage.getItem(ELO_KEY),
+    history: localStorage.getItem(HISTORY_KEY),
+    mistakes: localStorage.getItem(MISTAKES_KEY)
   };
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
@@ -3907,6 +3990,9 @@ function importBackupFile(file) {
       if (data.save) localStorage.setItem(STORAGE_KEY, data.save);
       if (data.stats) localStorage.setItem(STATS_KEY, data.stats);
       if (data.openingStats) localStorage.setItem(OPENING_STATS_KEY, data.openingStats);
+      if (data.elo) localStorage.setItem(ELO_KEY, data.elo);
+      if (data.history) localStorage.setItem(HISTORY_KEY, data.history);
+      if (data.mistakes) localStorage.setItem(MISTAKES_KEY, data.mistakes);
       alert('Backup wiederhergestellt! Die App lädt jetzt neu.');
       location.reload();
     } catch (e) {
@@ -3924,7 +4010,7 @@ function loadGame() {
     const data = JSON.parse(raw);
     state.mode = (data.mode === 'kids' ? 'classic' : data.mode) || 'classic';
     state.playerColor = data.playerColor || 'w';
-    state.difficulty = data.difficulty || 'intermediate';
+    state.difficulty = STOCKFISH_DIFF_SETTINGS[data.difficulty] ? data.difficulty : 'intermediate';
     state.posSeed = data.posSeed || 1;
     state.blitzTimeControl = data.blitzTimeControl || 300;
     state.blitzIncrement = data.blitzIncrement || 0;
@@ -3977,6 +4063,7 @@ function loadGame() {
 
     applyModeUI();
     document.querySelectorAll('#diffRow .diff-btn').forEach(b => b.classList.toggle('active', b.dataset.diff === state.difficulty));
+    updateDiffEloHint();
     document.querySelectorAll('#colorRow .diff-btn').forEach(b => b.classList.toggle('active', b.dataset.color === state.playerColor));
     document.querySelectorAll('#personalityRow .diff-btn').forEach(b => b.classList.toggle('active', b.dataset.personality === state.personality));
     document.querySelectorAll('#coachRow .diff-btn').forEach(b => b.classList.toggle('active', b.dataset.coach === 'suggest' ? state.coachSuggest : state.coachEvaluate));
@@ -4003,6 +4090,7 @@ document.querySelectorAll('#diffRow .diff-btn').forEach(btn => {
   btn.addEventListener('click', () => {
     state.difficulty = btn.dataset.diff;
     document.querySelectorAll('#diffRow .diff-btn').forEach(b => b.classList.toggle('active', b === btn));
+    updateDiffEloHint();
     saveGame();
   });
 });
@@ -4100,7 +4188,9 @@ document.getElementById('statsResetBtn').addEventListener('click', () => {
   if (confirm('Wirklich die gesamte Statistik und den Fortschrittsverlauf löschen? Das kann nicht rückgängig gemacht werden.')) {
     saveStats({ classic: {}, '960': {}, blitz: {} });
     saveHistory([]);
+    saveElo({});
     renderStatsContent();
+    updateDiffEloHint();
   }
 });
 
