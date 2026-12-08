@@ -58,6 +58,9 @@ body {
 .opening-card .oc-name { font-family: 'Cormorant Garamond', serif; font-weight: 700; font-size: 17px; margin-bottom: 3px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .oc-badge { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 6px; white-space: nowrap; }
 .oc-badge.review { background: #7a2e2e; color: #f6e9d9; }
+.oc-badge.sev-mistake { background: #8a6d1f; color: #fff3cf; }
+.oc-badge.sev-piece { background: #a8541c; color: #ffe9d6; }
+.oc-badge.sev-blunder, .oc-badge.sev-mate { background: #8e2a2a; color: #ffe3e3; }
 .oc-badge.mastered { background: #2e4a2e; color: #cdeecd; }
 .oc-badge.new { background: #6b5530; color: #f0e2c4; }
 .opening-card .oc-desc { font-size: 12.5px; opacity: 0.8; }
@@ -3001,6 +3004,23 @@ async function refreshCoachForPlayerTurn() {
   }
 }
 
+// Human-readable severity of a loss in evaluation (swing in centipawns, negative = worse).
+// Mate scores are stored as +-100000 internally, so very large values mean "mate involved".
+function describeSwing(swing, mateHint) {
+  const loss = -swing;
+  const mate = Math.abs(swing) >= 20000;
+  if (mate) return { label: mateHint === 'missed' ? 'Matt übersehen' : 'Matt erlaubt', size: '', level: 'mate' };
+  const pawns = (loss / 100).toFixed(1).replace('.', ',');
+  const size = '−' + pawns + ' Bauern';
+  if (loss >= 800) return { label: 'Schwerer Patzer', size, level: 'blunder' };
+  if (loss >= 400) return { label: 'Figur verloren', size, level: 'piece' };
+  return { label: 'Fehler', size, level: 'mistake' };
+}
+function swingBadgeHTML(m) {
+  const d = describeSwing(m.swing, m.mateHint);
+  return '<span class="oc-badge sev-' + d.level + '">' + d.label + (d.size ? ' · ' + d.size : '') + '</span>';
+}
+
 function classifyCoachSwing(swing) {
   if (swing >= -20) return { emoji: '🌟', text: 'Bester Zug (oder gleichwertig)!' };
   if (swing >= -80) return { emoji: '✅', text: 'Guter Zug.' };
@@ -3081,6 +3101,7 @@ async function evaluatePlayerMove(baseline, playerMove, historyBeforeMove) {
       betterMove: { from: baseline.move.from, to: baseline.move.to, promoteTo: baseline.move.promoteTo },
       explanation: explainMove(cloneGameForAnalysis({ chess960: g.chess960, history: historyBeforeMove }), baseline.move),
       swing: Math.round(swing),
+      mateHint: baseline.score >= 20000 ? 'missed' : 'allowed',
       verdictText: verdict.text
     });
   }
@@ -3196,7 +3217,7 @@ function renderGameReport() {
   if (report.worst) {
     html += '<div style="margin-bottom:12px;"><b>Größter Einzelfehler:</b><br>';
     html += `Zug ${report.worst.moveNumber}: ${coachMoveLabel(null, report.worst.playerMove)} `;
-    html += `(Bewertungseinbruch: ${report.worst.swing})<br>`;
+    { const d = describeSwing(report.worst.swing); html += `(${d.label}${d.size ? ', ' + d.size : ''})<br>`; }
     html += `Besser gewesen: ${coachMoveLabel(null, report.worst.betterMove)}`;
     html += '</div>';
   }
@@ -3687,7 +3708,7 @@ function renderMistakesList() {
     const main = document.createElement('button');
     main.className = 'mistake-card-main';
     const masteryTag = m.mastered ? '🌟 Gemeistert · ' : '';
-    main.innerHTML = `<div class="oc-name"><span>${modeLabel} · ${dateStr}</span><span class="oc-badge review">${m.swing} cp</span></div><div class="oc-desc">${masteryTag}${m.verdictText}</div>`;
+    main.innerHTML = `<div class="oc-name"><span>${modeLabel} · ${dateStr}</span>${swingBadgeHTML(m)}</div><div class="oc-desc">${masteryTag}${m.verdictText}</div>`;
     main.addEventListener('click', () => viewMistake(idx));
 
     const delBtn = document.createElement('button');
