@@ -600,7 +600,7 @@ body.theme-960 .pos960-input input { background: #23255a; color: #eef0ff; }
     <button class="btn" id="newGameBtn">Neue Partie</button>
     <button class="btn secondary" id="undoBtn">Zug zurück</button>
     <button class="btn secondary" id="statsBtn">📊</button>
-    <button class="btn secondary" id="mistakesBtn">🔁</button>
+    <button class="btn secondary" id="mistakesBtn" title="Nachbesprechung dieser Partie">🎓</button>
   </div>
 
   <div class="history-toggle-row">
@@ -624,6 +624,7 @@ body.theme-960 .pos960-input input { background: #23255a; color: #eef0ff; }
     <div id="resultEloLine" style="font-size:14px; opacity:0.85; margin-bottom:10px;"></div>
     <div id="resultChallengeLine" style="font-size:14px; margin-bottom:10px;"></div>
     <div class="result-actions">
+      <button class="btn" id="resultReviewBtn" style="display:none;">🎓 Nachbesprechung: Fehler verstehen</button>
       <button class="btn secondary" id="resultReportBtn" style="display:none;">📋 Auswertung ansehen</button>
       <button class="btn" id="resultNewGameBtn">Neue Partie</button>
       <button class="btn secondary" id="resultCloseBtn">Brett ansehen</button>
@@ -1400,10 +1401,39 @@ const NEW_PER_SESSION = 3;
 const UNLOCK_RATIO = 0.7;                   // share of a unit that must be seen before the next opens
 
 const TRAIN_TOPICS = ['Taktik', 'Eröffnungen', 'Fallen', 'Endspiele', 'Mittelspiel'];
-const TRAIN_TOPIC_ICONS = { 'Taktik': '🎯', 'Eröffnungen': '📖', 'Fallen': '⚡', 'Endspiele': '♟️', 'Mittelspiel': '⚔️', 'Eigene Fehler': '🔁', 'Knackpunkte': '🤔' };
+const TRAIN_TOPIC_ICONS = { 'Taktik': '🎯', 'Eröffnungen': '📖', 'Fallen': '⚡', 'Endspiele': '♟️', 'Mittelspiel': '⚔️', 'Eigene Fehler': '🔁', 'Knackpunkte': '🤔', 'Nachbesprechung': '🎓' };
 
 const OPENING_SIDE = { italian: 'w', ruylopez: 'w', vienna: 'w', qgambit: 'w', london: 'w', english: 'w', reti: 'w',
                        sicilian: 'b', french: 'b', carokann: 'b', scandi: 'b', kingsindian: 'b' };
+
+// Black repertoire: the user plays Black; White's moves are played by the app. Lines avoid castling.
+const BLACK_LINES = [
+  {"id": "giuoco", "unit": 1, "name": "Schwarz gegen Italienisch – Giuoco Piano", "desc": "Du spiegelst den Läufer-Aufbau: Läufer c5, Springer f6, Bauer d6 – ruhig und solide.", "moves": ["e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "f8c5", "c2c3", "g8f6", "d2d3", "d7d6"]},
+  {"id": "twoknights", "unit": 1, "name": "Schwarz gegen Italienisch – Zweispringerspiel", "desc": "Nach Sg5 kontert Schwarz mit d5! und gibt den Bauern nur kurz zurück – danach ist Weiß unter Druck.", "moves": ["e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "g8f6", "f3g5", "d7d5", "e4d5", "c6a5", "c4b5", "c7c6", "d5c6", "b7c6", "b5e2", "h7h6", "g5f3", "e5e4"]},
+  {"id": "morphy", "unit": 1, "name": "Schwarz gegen Spanisch – Morphy-Verteidigung", "desc": "a6 fragt den Läufer sofort, was er vorhat. Danach entwickelst du ruhig weiter.", "moves": ["e2e4", "e7e5", "g1f3", "b8c6", "f1b5", "a7a6", "b5a4", "g8f6", "d2d3", "b7b5", "a4b3", "d7d6", "c2c3", "c6a5", "b3c2", "c7c5"]},
+  {"id": "berlin", "unit": 1, "name": "Schwarz gegen Spanisch – Berliner Verteidigung", "desc": "Sehr solide: Springer f6 und Läufer c5, du lässt dich nicht angreifen.", "moves": ["e2e4", "e7e5", "g1f3", "b8c6", "f1b5", "g8f6", "d2d3", "f8c5", "c2c3", "d7d6"]},
+  {"id": "scotch", "unit": 2, "name": "Schwarz gegen Schottisch", "desc": "Du schlägst auf d4, entwickelst den Springer und konterst e5 mit Dame e7 und Sd5.", "moves": ["e2e4", "e7e5", "g1f3", "b8c6", "d2d4", "e5d4", "f3d4", "g8f6", "d4c6", "b7c6", "e4e5", "d8e7", "d1e2", "f6d5", "c2c4", "c8a6"]},
+  {"id": "fourknights", "unit": 2, "name": "Schwarz gegen Vierspringerspiel", "desc": "Mit Lb4 fesselst du den Springer c3 – ein sicherer, klassischer Weg.", "moves": ["e2e4", "e7e5", "g1f3", "b8c6", "b1c3", "g8f6", "f1b5", "f8b4", "d2d3", "d7d6", "c1g5", "b4c3", "b2c3", "d8e7"]},
+  {"id": "viennagambit", "unit": 2, "name": "Schwarz gegen Wiener Gambit", "desc": "Gegen f4 antwortest du mit d5! – du wehrst dich im Zentrum, statt nur zu verteidigen.", "moves": ["e2e4", "e7e5", "b1c3", "g8f6", "f2f4", "d7d5", "f4e5", "f6e4", "g1f3", "f8e7"]},
+  {"id": "viennabc4", "unit": 2, "name": "Schwarz gegen Wiener Läufervariante", "desc": "Du schlägst e4 und baust mit d5 ein starkes Zentrum auf.", "moves": ["e2e4", "e7e5", "b1c3", "g8f6", "f1c4", "f6e4", "c3e4", "d7d5", "c4d3", "d5e4", "d3e4", "b8c6"]},
+  {"id": "kgdeclined", "unit": 2, "name": "Schwarz gegen Königsgambit – abgelehnt", "desc": "Du nimmst den Bauern nicht, sondern entwickelst den Läufer nach c5 und bleibst solide.", "moves": ["e2e4", "e7e5", "f2f4", "f8c5", "g1f3", "d7d6", "c2c3", "g8f6"]},
+  {"id": "bishopsopening", "unit": 2, "name": "Schwarz gegen Läuferspiel", "desc": "Mit c6 und d5 baust du das Zentrum auf und bekommst früh Platz.", "moves": ["e2e4", "e7e5", "f1c4", "g8f6", "d2d3", "c7c6", "g1f3", "d7d5", "c4b3", "f8d6"]},
+  {"id": "alapin", "unit": 2, "name": "Schwarz gegen Sizilianisch – Alapin-Variante", "desc": "Gegen c3 spielst du Sf6 und nimmst auf d4: Du bekommst ein freies Spiel.", "moves": ["e2e4", "c7c5", "c2c3", "g8f6", "e4e5", "f6d5", "d2d4", "c5d4", "c3d4", "d7d6", "g1f3", "b8c6"]},
+  {"id": "qgaccepted", "unit": 3, "name": "Schwarz gegen Damengambit – angenommen", "desc": "Du nimmst den Bauern, gibst ihn aber nicht hartnäckig fest. Entwickle schnell und greife mit c5 an.", "moves": ["d2d4", "d7d5", "c2c4", "d5c4", "g1f3", "g8f6", "e2e3", "e7e6", "f1c4", "c7c5"]},
+  {"id": "qgdeclined", "unit": 3, "name": "Schwarz gegen Damengambit – abgelehnt", "desc": "Das solide Standardspiel: e6, Sf6, Le7 und Sbd7 – alles ist gedeckt.", "moves": ["d2d4", "d7d5", "c2c4", "e7e6", "b1c3", "g8f6", "c1g5", "f8e7", "e2e3", "b8d7", "g1f3", "c7c6"]},
+  {"id": "slav", "unit": 3, "name": "Schwarz gegen Damengambit – Slawisch", "desc": "c6 deckt d5, und der Läufer c8 darf nach f5 – du vermeidest die enge Struktur.", "moves": ["d2d4", "d7d5", "c2c4", "c7c6", "g1f3", "g8f6", "b1c3", "d5c4", "a2a4", "c8f5"]},
+  {"id": "londond5", "unit": 3, "name": "Schwarz gegen Londoner System", "desc": "Mit c5 greifst du das Zentrum sofort an – das London-System ist dagegen oft zu passiv.", "moves": ["d2d4", "d7d5", "c1f4", "g8f6", "e2e3", "c7c5", "c2c3", "b8c6", "b1d2", "e7e6"]},
+  {"id": "londonqb6", "unit": 3, "name": "Schwarz gegen Londoner System – Qb6-Idee", "desc": "Dame b6 greift b2 an. Nach Db3 c4 und Lf5 bekommst du Gegenspiel.", "moves": ["d2d4", "d7d5", "g1f3", "g8f6", "c1f4", "c7c5", "e2e3", "b8c6", "c2c3", "d8b6", "d1b3", "c5c4", "b3c2", "c8f5"]},
+  {"id": "trompowsky", "unit": 3, "name": "Schwarz gegen Trompowsky", "desc": "Du ziehst den Springer nach e4 und baust das Zentrum mit d5 und c5 auf.", "moves": ["d2d4", "g8f6", "c1g5", "f6e4", "g5f4", "d7d5", "e2e3", "c7c5", "c2c3", "b8c6"]},
+  {"id": "kidfianchetto", "unit": 3, "name": "Schwarz gegen Königsindisch – Fianchetto", "desc": "Gegen g3 bleibst du bei deinem Plan: Lg7, d6, Sbd7 – dann folgt e5.", "moves": ["d2d4", "g8f6", "c2c4", "g7g6", "g2g3", "f8g7", "f1g2", "d7d6", "g1f3", "b8d7"]},
+  {"id": "colle", "unit": 3, "name": "Schwarz gegen Colle-System", "desc": "Du antwortest mit c5 und Sc6 und greifst das Zentrum an, bevor Weiß seinen Plan umsetzt.", "moves": ["d2d4", "d7d5", "g1f3", "g8f6", "e2e3", "e7e6", "f1d3", "c7c5", "b2b3", "b8c6"]},
+  {"id": "englishe5", "unit": 4, "name": "Schwarz gegen Englisch – e5", "desc": "Du baust ein starkes Zentrum mit e5 – wie Weiß mit e4, nur mit einem Zug weniger.", "moves": ["c2c4", "e7e5", "b1c3", "g8f6", "g1f3", "b8c6", "g2g3", "d7d5", "c4d5", "f6d5", "f1g2", "d5b6"]},
+  {"id": "englishc5", "unit": 4, "name": "Schwarz gegen Englisch – symmetrisch", "desc": "Du spiegelst c5, entwickelst Sf6 und Sc6 und fianchettierst mit g6 und Lg7.", "moves": ["c2c4", "c7c5", "g1f3", "g8f6", "b1c3", "b8c6", "g2g3", "g7g6", "f1g2", "f8g7"]},
+  {"id": "englishnf6", "unit": 4, "name": "Schwarz gegen Englisch – Damengambit-Struktur", "desc": "Du führst die Partie mit Sf6, e6 und d5 in vertraute Damengambit-Strukturen.", "moves": ["c2c4", "g8f6", "b1c3", "e7e6", "g1f3", "d7d5", "d2d4", "f8e7", "c1g5", "h7h6"]},
+  {"id": "retid5", "unit": 4, "name": "Schwarz gegen Réti – Fianchetto", "desc": "Du antwortest mit Sf6 und e6 und baust ein ruhiges, sicheres Zentrum mit d5 und c5 auf.", "moves": ["g1f3", "d7d5", "g2g3", "g8f6", "f1g2", "e7e6", "d2d3", "c7c5", "b1d2", "b8c6"]},
+  {"id": "retic4", "unit": 4, "name": "Schwarz gegen Réti – c4", "desc": "Mit e6 und Sf6 gehst du in Damengambit-Strukturen – bekannt und sicher.", "moves": ["g1f3", "d7d5", "c2c4", "e7e6", "g2g3", "g8f6", "f1g2", "f8e7", "b2b3", "c7c5"]},
+  {"id": "retic6", "unit": 4, "name": "Schwarz gegen Réti – Slawisch", "desc": "Du stützt d5 mit c6 und entwickelst den Läufer c8 nach f5, bevor du e6 spielst.", "moves": ["g1f3", "d7d5", "c2c4", "c7c6", "b2b3", "g8f6", "g2g3", "c8f5", "f1g2", "e7e6"]}
+];
 
 // Short memory aids ("Merke") shown after every card and when a card is new.
 const TRAIN_TIPS = {
@@ -1556,6 +1586,10 @@ function getCards() {
       });
     });
   });
+  BLACK_LINES.forEach(b => list.push({
+    id: 'o:bk-' + b.id + ':0', topic: 'Eröffnungen', theme: 'Eröffnung', title: b.name, diff: 'mittel', bkUnit: b.unit,
+    setup: [], side: 'b', line: b.moves.slice(), explanation: b.desc
+  }));
   list.forEach(c => { c.tip = tipFor(c.theme); c._rank = diffRank[c.diff] != null ? diffRank[c.diff] : 1; });
   _cardList = list;
   _cardMap = {};
@@ -1624,12 +1658,14 @@ function getPath() {
     ids.forEach(id => taken.add(id));
     return ids;
   };
+  const bk = n => c => c.bkUnit === n;
   const op = (...keys) => c => c.topic === 'Eröffnungen' && keys.some(k => c.id.startsWith('o:' + k + ':'));
   const th = (...names) => c => names.includes(c.theme);
   const specs = [
     { icon: '♚', title: 'Matt in einem Zug', ids: take(th('Matt in 1', 'Matt'), 6) },
     { icon: '🧱', title: 'Grundreihenmatt', ids: take(th('Grundreihenmatt'), 6) },
     { icon: '📖', title: 'Eröffnung: Italienisch und Spanisch', ids: take(op('italian', 'ruylopez')) },
+    { icon: '⚫', title: 'Schwarz: gegen Italienisch und Spanisch', ids: take(bk(1)) },
     { icon: '🎁', title: 'Ungedeckte Figuren', ids: take(th('Ungedeckte Figur'), 5) },
     { icon: '🐴', title: 'Gabeln', ids: take(th('Gabel', 'Doppelangriff'), 8) },
     { icon: '⚡', title: 'Erste Fallen', ids: take(c => c.topic === 'Fallen' && /scholars|legal/.test(c.id)) },
@@ -1637,12 +1673,15 @@ function getPath() {
     { icon: '📌', title: 'Fesselung', ids: take(th('Fesselung'), 6) },
     { icon: '♟️', title: 'Endspiel: König und Bauer', ids: take(c => c.topic === 'Endspiele' && ['Opposition', 'König vor den Bauern', 'Bauernendspiel'].includes(c.theme), 8) },
     { icon: '📖', title: 'Eröffnung: Sizilianisch, Französisch, Caro-Kann', ids: take(op('sicilian', 'french', 'carokann')) },
+    { icon: '⚫', title: 'Schwarz: gegen 1.e4 e5 und Alapin', ids: take(bk(2)) },
     { icon: '♛', title: 'Matt in zwei Zügen', ids: take(th('Matt in 2'), 8) },
     { icon: '💥', title: 'Abzug und Doppelschach', ids: take(th('Abzug', 'Doppelschach'), 10) },
     { icon: '🏁', title: 'Bauernrennen und Umwandlung', ids: take(c => ['Bauernrennen', 'Umwandlung'].includes(c.theme), 8) },
+    { icon: '⚫', title: 'Schwarz: gegen 1.d4', ids: take(bk(3)) },
     { icon: '🎭', title: 'Mattbilder', ids: take(th('Erstickungsmatt', 'Kussmatt', 'Leitermatt'), 10) },
     { icon: '🧲', title: 'Ablenkung', ids: take(th('Ablenkung'), 8) },
     { icon: '🎯', title: 'Kombinationen in zwei Zügen', ids: take(c => c.theme === 'Kombination' && c.diff === 'mittel', 10) },
+    { icon: '⚫', title: 'Schwarz: gegen Englisch und Réti', ids: take(bk(4)) },
     { icon: '💎', title: 'Opfer', ids: take(th('Opfer'), 10) },
     { icon: '⚔️', title: 'Mittelspiel: Material gewinnen', ids: take(c => c.topic === 'Mittelspiel', 12) },
     { icon: '👑', title: 'Matt in drei Zügen', ids: take(th('Matt in 3'), 8) },
@@ -1729,11 +1768,12 @@ function startUnitTraining(unitIndex) {
   if (!ids.length) { ids = shuffled(unit.ids).slice(0, 8); record = false; }   // free practice: no schedule changes
   startTrainSession('unit', ids, record);
 }
-function startTrainSession(mode, ids, record) {
+function startTrainSession(mode, ids, record, extra) {
   state.train = {
     mode, record, queue: ids.map(id => ({ id, retry: false })), pos: 0, results: {}, retried: {},
     awaitingNext: false, card: null, lineIdx: 0, wrong: 0, hinted: false, guided: false, isNew: false, token: 0
   };
+  if (extra) Object.assign(state.train, extra);
   state.trainSummary = null;
   loadTrainCard();
 }
@@ -1760,7 +1800,9 @@ function trainBoardOnlyUI() {
 
 function buildCardGame(card) {
   let g;
-  if (card.stuck) {
+  if (card.review) {
+    g = reviewStartGame(card);
+  } else if (card.stuck) {
     g = buildStuckGame(card.stuck);
   } else if (card.mistake) {
     g = buildMistakeGame(card.mistake);
@@ -1781,7 +1823,7 @@ function loadTrainCard() {
   const t = state.train;
   if (!t) return;
   const entry = t.queue[t.pos];
-  const card = entry && cardById(entry.id);
+  const card = entry && ((t.rvCards && t.rvCards[entry.id]) || cardById(entry.id));
   if (!card) { finishTrain(true); return; }
   const d = loadSRS();
   t.card = card;
@@ -1811,6 +1853,7 @@ function loadTrainCard() {
   el.prog.textContent = 'Karte ' + (t.pos + 1) + ' von ' + t.queue.length + ' · ' + kind + ' · ' + TRAIN_TOPIC_ICONS[card.topic] + ' ' + card.topic;
   const reveals = t.isNew || ['Eröffnungen', 'Fallen'].includes(card.topic);   // the title would spoil a review puzzle
   document.getElementById('statusBar').textContent = '🎓 Training' + (reveals ? ': ' + card.title : '');
+  if (card.review) { reviewBegin(); return; }
   if (card.stuck) { stuckBegin(); return; }
   setTrainPrompt();
   trainAdvance();
@@ -1889,6 +1932,7 @@ function attemptTrainMove(move) {
   const t = state.train;
   if (!t || t.awaitingNext || state.aiThinking) return;
   const card = t.card;
+  if (card.review) { reviewMove(move); return; }
   if (card.stuck) { stuckMove(move); return; }
   const expected = moveStrToRC(card.line[t.lineIdx]);
   let ok = movesMatch(move.from, move.to, expected);
@@ -1933,6 +1977,7 @@ function attemptTrainMove(move) {
 function revealTrainSolution(auto) {
   const t = state.train;
   if (!t || t.awaitingNext) return;
+  if (t.card.review) { reviewReveal(); return; }
   if (t.card.stuck) { if (!t.sk || !t.sk.busy) stuckEnd(); return; }
   t.hinted = true;
   t.token++;
@@ -1991,6 +2036,7 @@ function finishTrainCard() {
 
 function advanceTrain() {
   const t = state.train;
+  if (t && t.card && t.card.review && t.rv && !t.awaitingNext) { reviewNext(); return; }
   if (!t || !t.awaitingNext) return;
   t.pos++;
   if (t.pos >= t.queue.length) finishTrain(true); else loadTrainCard();
@@ -2017,6 +2063,7 @@ function finishTrain(completed) {
     : null;
 
   loadGame();
+  if (t.mode === 'review') { render(); return; }      // back to the game that was reviewed
   if (state.mode !== 'openings') newGame('openings');
   state.openingsSection = 'home';
   state.currentOpeningId = null; state.currentTrapId = null; state.currentEndgameId = null; state.currentTacticId = null;
@@ -3016,6 +3063,11 @@ function describeSwing(swing, mateHint) {
   if (loss >= 400) return { label: 'Figur verloren', size, level: 'piece' };
   return { label: 'Fehler', size, level: 'mistake' };
 }
+function showResultButtons() {
+  document.getElementById('resultReportBtn').style.display = state.gameMoveLog.length >= 3 ? 'block' : 'none';
+  const rb = document.getElementById('resultReviewBtn');
+  if (rb) rb.style.display = (typeof reviewSelect === 'function' && reviewSelect(state.gameMoveLog).length) ? 'block' : 'none';
+}
 function swingBadgeHTML(m) {
   const d = describeSwing(m.swing, m.mateHint);
   return '<span class="oc-badge sev-' + d.level + '">' + d.label + (d.size ? ' · ' + d.size : '') + '</span>';
@@ -3076,12 +3128,16 @@ async function evaluatePlayerMove(baseline, playerMove, historyBeforeMove) {
   // journal below.
   if (playerMove && historyBeforeMove) {
     const moveNumber = Math.floor(historyBeforeMove.length / 2) + 1;
-    const logEntry = { moveNumber, swing: Math.round(swing) };
-    if (swing < -200) {
+    const logEntry = { moveNumber, swing: Math.round(swing), before: Math.round(baseline.score), after: Math.round(afterScoreForMover) };
+    if (swing < -120) {
       const beforeGame = cloneGameForAnalysis({ chess960: g.chess960, history: historyBeforeMove });
       logEntry.tags = tagMistakeType(beforeGame, playerMove, baseline.move);
       logEntry.playerMove = { from: playerMove.from, to: playerMove.to };
-      logEntry.betterMove = { from: baseline.move.from, to: baseline.move.to };
+      logEntry.betterMove = { from: baseline.move.from, to: baseline.move.to, promoteTo: baseline.move.promoteTo };
+      logEntry.plyIdx = historyBeforeMove.length;
+      logEntry.reply = afterAnalysis && afterAnalysis.move ? { from: afterAnalysis.move.from, to: afterAnalysis.move.to, promoteTo: afterAnalysis.move.promoteTo } : null;
+      logEntry.betterText = explainMove(beforeGame, baseline.move);
+      logEntry.mateHint = baseline.score >= 20000 ? 'missed' : 'allowed';
     }
     state.gameMoveLog.push(logEntry);
   }
@@ -4275,7 +4331,7 @@ function handleFlagFall(loserColor) {
     ? 'Zeit abgelaufen — du hast gewonnen!'
     : 'Zeit abgelaufen — diesmal gewinnt der Gegner.';
   recordResult(playerWon ? 'win' : 'loss');
-  document.getElementById('resultReportBtn').style.display = state.gameMoveLog.length >= 3 ? 'block' : 'none';
+  showResultButtons();
   overlay.classList.add('show');
   renderStatus();
   saveGame();
@@ -4308,7 +4364,7 @@ function showResultModal(status) {
   } else {
     return;
   }
-  document.getElementById('resultReportBtn').style.display = state.gameMoveLog.length >= 3 ? 'block' : 'none';
+  showResultButtons();
   overlay.classList.add('show');
 }
 
@@ -5787,9 +5843,10 @@ document.getElementById('statsResetBtn').addEventListener('click', () => {
   }
 });
 
-document.getElementById('mistakesBtn').addEventListener('click', () => {
-  renderMistakesList();
-  document.getElementById('mistakesOverlay').classList.add('show');
+document.getElementById('mistakesBtn').addEventListener('click', () => { startReview(); });
+document.getElementById('resultReviewBtn').addEventListener('click', () => {
+  document.getElementById('resultOverlay').classList.remove('show');
+  startReview();
 });
 document.getElementById('mistakesCloseBtn').addEventListener('click', () => {
   exitMistakeReviewToLiveGame();
@@ -6257,6 +6314,263 @@ function renderChallengeUI() {
   if (b) b.addEventListener('click', () => { state.challengePanelOpen = !state.challengePanelOpen; renderChallengePanel(); });
   renderChallengeUI();
 })();
+</script>
+<script>
+/* ==================== Nachbesprechung: Fehler der Partie verstehen ==================== */
+const RV_STEPS = ['what', 'result', 'idea', 'try', 'tip'];
+const RV_QUESTIONS = [
+  'Was droht mir nach meinem Zug?', 'Welche meiner Figuren ist nach dem Zug ungeschützt?',
+  'Habe ich Schach, Schlagen und Drohen für beide Seiten geprüft?', 'Gibt es einen Zug, der meine Stellung verbessert, statt nur etwas zu tun?'
+];
+const RV_TIPS = {
+  'Schlagmöglichkeit übersehen': 'Prüfe vor jedem Zug alle Schlagzüge – deine und die deines Gegners.',
+  'Schach-Chance übersehen': 'Schau zuerst auf Schach, Schlagen und Drohen – für dich und für ihn. Erzwingende Züge werden oft übersehen.',
+  'Entwicklung vernachlässigt': 'Entwickle erst alle Springer und Läufer, bevor du dieselbe Figur noch einmal ziehst.',
+  'Stellung verschlechtert': 'Bevor du ziehst: Was kann der Gegner nach meinem Zug tun? Eine Figur, die danach ungeschützt bleibt, kostet oft Material.'
+};
+
+function pieceDe(type, accusative) {
+  const n = { p: ['Bauer', 'Bauern'], n: ['Springer', 'Springer'], b: ['Läufer', 'Läufer'], r: ['Turm', 'Turm'], q: ['Dame', 'Dame'], k: ['König', 'König'] }[type];
+  return n ? n[accusative ? 1 : 0] : 'Figur';
+}
+
+// Picks 3-5 meaningful mistakes in game order (only those where the game was still open).
+function reviewSelect(log) {
+  const all = (log || []).filter(e => e.plyIdx != null && e.betterMove && e.playerMove && e.swing <= -120);
+  const meaningful = e => !((e.before >= 700 && e.after >= 250) || e.before <= -700);
+  const clampLoss = e => Math.min(900, -e.swing);
+  let pool = all.filter(e => e.swing <= -200 && meaningful(e)).sort((a, b) => clampLoss(b) - clampLoss(a));
+  if (pool.length < 3) {
+    const extra = all.filter(e => e.swing > -200 && meaningful(e)).sort((a, b) => clampLoss(b) - clampLoss(a));
+    pool = pool.concat(extra).slice(0, Math.max(pool.length, 3));
+  }
+  return pool.slice(0, 5).sort((a, b) => a.plyIdx - b.plyIdx);
+}
+
+function rvGameAt(src, ply, extraMove) {
+  const g = src.chess960 ? new ChessGame({ chess960: true, seed: src.seed }) : new ChessGame({ chess960: false });
+  src.history.slice(0, ply).forEach(m => g.move({ from: m.from, to: m.to, castle: m.castle, promoteTo: m.promoteTo }));
+  if (extraMove) {
+    const f = g.legalMoves(g.turn).find(m => m.from.r === extraMove.from.r && m.from.c === extraMove.from.c && m.to.r === extraMove.to.r && m.to.c === extraMove.to.c);
+    if (f) g.move({ from: f.from, to: f.to, castle: f.castle, promoteTo: extraMove.promoteTo || f.promoteTo || 'q' });
+  }
+  return g;
+}
+function reviewStartGame(card) {
+  const r = card.review;
+  if (r.kind === 'item') return rvGameAt(r.src, r.item.plyIdx);
+  if (r.kind === 'outro') return rvGameAt(r.src, r.src.history.length);
+  return rvGameAt(r.src, r.first ? r.first.plyIdx : 0);
+}
+
+function startReview() {
+  if (state.train || !['classic', '960', 'blitz'].includes(state.mode)) return;
+  const log = state.gameMoveLog || [];
+  const items = reviewSelect(log);
+  if (!items.length) {
+    window.alert(state.coachEvaluate || log.length
+      ? 'In dieser Partie habe ich keine wichtigen Fehler gefunden, die sich zu besprechen lohnen. Gut gespielt!'
+      : 'Für die Nachbesprechung brauche ich die „📈 Zugbewertung“ während der Partie. Schalte sie in der nächsten Partie ein, dann merke ich mir deine Fehler.');
+    return;
+  }
+  saveGame();
+  const src = { chess960: state.game.chess960, seed: state.posSeed, color: state.playerColor,
+    history: state.game.history.map(m => ({ from: m.from, to: m.to, castle: m.castle, promoteTo: m.promoteTo })) };
+  const summary = rvSummary(log);
+  const mk = (id, review) => ({ id, topic: 'Nachbesprechung', theme: 'Nachbesprechung', title: 'Nachbesprechung', diff: 'mittel',
+    side: src.color, line: [], explanation: '', tip: '', marks: [], variation: '', wrong: '', review });
+  const cards = {};
+  cards['r:intro'] = mk('r:intro', { kind: 'intro', src, first: items[0], count: items.length, summary });
+  items.forEach((it, i) => { cards['r:' + i] = mk('r:' + i, { kind: 'item', src, item: it, index: i, count: items.length }); });
+  cards['r:outro'] = mk('r:outro', { kind: 'outro', src, items, summary });
+  const ids = ['r:intro'].concat(items.map((_, i) => 'r:' + i)).concat(['r:outro']);
+  startTrainSession('review', ids, false, { rvCards: cards });
+}
+
+function rvSummary(log) {
+  const counts = { best: 0, good: 0, ok: 0, inaccuracy: 0, mistake: 0 };
+  let total = 0;
+  log.forEach(e => { counts[coachSwingTier(e.swing)]++; total += coachSwingScore(e.swing); });
+  const patterns = {};
+  log.filter(e => e.tags && e.swing <= -200).forEach(e => e.tags.forEach(t => { patterns[t] = (patterns[t] || 0) + 1; }));
+  const top = Object.entries(patterns).sort((a, b) => b[1] - a[1])[0];
+  return { counts, n: log.length, accuracy: log.length ? Math.round(total / log.length) : 0, topPattern: top ? top[0] : null };
+}
+
+function rvSet(game, arrows) {
+  state.game = game;
+  state.selected = null; state.legalForSelected = [];
+  state.lastMove = null;
+  render();
+  clearBoardArrows();
+  (arrows || []).forEach(a => drawBoardArrow(a.from, a.to, a.color));
+}
+function rvMoveLabel(game, move) {
+  const p = game.board[move.from.r][move.from.c];
+  return (p ? pieceDe(p.type, false) + ' ' : '') + sqName(move.from.r, move.from.c) + '–' + sqName(move.to.r, move.to.c);
+}
+
+// What did the opponent's reply do to us? (game = position after the player's mistake, opponent to move)
+function rvDescribeReply(game, reply, myColor) {
+  const target = game.board[reply.to.r][reply.to.c];
+  const piece = game.board[reply.from.r][reply.from.c];
+  const snap = snapshot(game);
+  const f = game.legalMoves(game.turn).find(m => m.from.r === reply.from.r && m.from.c === reply.from.c && m.to.r === reply.to.r && m.to.c === reply.to.c);
+  if (!f) { restore(game, snap); return 'Das nutzt eine Schwäche in deiner Stellung aus.'; }
+  game.move({ from: f.from, to: f.to, castle: f.castle, promoteTo: reply.promoteTo || f.promoteTo || 'q' });
+  const status = game.gameStatus();
+  const check = game.inCheck(game.turn);
+  const canRecapture = target ? game.legalMoves(myColor).some(m => m.to.r === reply.to.r && m.to.c === reply.to.c) : false;
+  restore(game, snap);
+  if (status === 'checkmate') return 'Das ist <b>Schachmatt</b> – dein König hatte keinen Ausweg.';
+  if (target) {
+    const nm = target.type === 'q' ? 'e Dame' : 'en ' + pieceDe(target.type, true);
+    return canRecapture
+      ? 'Er schlägt dein' + nm + ' auf ' + sqName(reply.to.r, reply.to.c) + '. Du kannst zwar zurückschlagen, aber der Tausch ist für dich ungünstig.'
+      : 'Er schlägt dein' + nm + ' auf ' + sqName(reply.to.r, reply.to.c) + ' – und du kannst nicht zurückschlagen: Die Figur war <b>ungeschützt</b>.';
+  }
+  if (check) return 'Er gibt <b>Schach</b> und gewinnt dabei Zeit oder Material.';
+  return 'Mit ' + (piece ? pieceDe(piece.type, false) : 'der Figur') + ' erzeugt er eine Drohung, die du nicht mehr abwehren kannst.';
+}
+
+function reviewBegin() {
+  const t = state.train, card = t.card, r = card.review, el = trainElements();
+  t.rv = { step: -1, wrong: 0, busy: false, done: false };
+  el.sol.style.display = 'none';
+  document.getElementById('trainCopyBtn').style.display = 'none';
+  document.getElementById('statusBar').textContent = '🎓 Nachbesprechung';
+  const who = r.src.color === 'w' ? 'Weiß' : 'Schwarz';
+  if (r.kind === 'intro') {
+    const s = r.summary;
+    el.prog.textContent = '🎓 Nachbesprechung deiner Partie';
+    rvSet(state.game, []);
+    el.text.innerHTML = '🎓 <strong>Deine Partie im Rückblick</strong> (du: ' + who + ')<br>' +
+      '📊 Genauigkeit: <b>' + s.accuracy + '%</b> (' + accuracyLabel(s.accuracy) + ') · 🌟 ' + s.counts.best + ' beste und ✅ ' + s.counts.good + ' gute Züge von ' + s.n + '.<br>' +
+      'Es gibt <b>' + r.count + '</b> ' + (r.count === 1 ? 'Moment' : 'Momente') + ', bei denen sich ein Blick lohnt. Pro Moment: Was ist passiert → Folge → Idee → selbst versuchen → Merksatz. Fehler gehören dazu – so lernst du.';
+    el.next.textContent = 'Los →'; el.next.style.display = 'block';
+  } else if (r.kind === 'outro') {
+    rvSet(state.game, []);
+    const s = r.summary;
+    el.prog.textContent = '🎓 Zusammenfassung';
+    el.text.innerHTML = '🎉 <strong>Geschafft!</strong> Du hast ' + r.items.length + (r.items.length === 1 ? ' Moment' : ' Momente') + ' besprochen.<br>' +
+      (s.topPattern ? '🔎 Häufigstes Muster: <b>' + s.topPattern + '</b>.<br>💡 ' + (RV_TIPS[s.topPattern] || RV_TIPS['Stellung verschlechtert']) + '<br>' : '') +
+      '🧭 Vor jedem Zug: ' + RV_QUESTIONS[Math.floor(Math.random() * RV_QUESTIONS.length)] + '<br>' +
+      '<span style="opacity:0.85;">Deine größeren Fehler tauchen später im Tagestraining wieder auf.</span>';
+    t.awaitingNext = true; t.rv.done = true;
+    el.next.textContent = 'Fertig ✓'; el.next.style.display = 'block';
+  } else {
+    t.rv.base = rvGameAt(r.src, r.item.plyIdx);
+    el.prog.textContent = '🎓 Moment ' + (r.index + 1) + ' von ' + r.count + ' · Zug ' + r.item.moveNumber;
+    reviewShow(0);
+  }
+}
+
+function reviewShow(step) {
+  const t = state.train, card = t.card, r = card.review, it = r.item, el = trainElements(), rv = t.rv;
+  rv.step = step;
+  const base = rvGameAt(r.src, it.plyIdx);
+  const d = describeSwing(it.swing, it.mateHint);
+  const mine = rvMoveLabel(base, it.playerMove), better = rvMoveLabel(base, it.betterMove);
+  const stepTxt = ' · Schritt ' + (step + 1) + '/5';
+  el.prog.textContent = '🎓 Moment ' + (r.index + 1) + ' von ' + r.count + ' · Zug ' + it.moveNumber + stepTxt;
+  el.next.style.display = 'block'; el.next.textContent = 'Weiter →';
+  el.sol.style.display = 'none';
+  if (step === 0) {
+    rvSet(base, [{ from: it.playerMove.from, to: it.playerMove.to, color: 'red' }]);
+    el.text.innerHTML = '❓ <strong>Was ist passiert?</strong><br>In dieser Stellung hast du <b>' + mine + '</b> gespielt (roter Pfeil). Das war ' + (d.level === 'mate' ? '<b>' + d.label + '</b>' : 'ein <b>' + d.label.toLowerCase() + '</b> (' + d.size + ')') + '.<br><span style="opacity:0.85;">Überleg kurz: Was könnte der Gegner jetzt tun? Dann tippe auf „Weiter“.</span>';
+  } else if (step === 1) {
+    const after = rvGameAt(r.src, it.plyIdx, it.playerMove);
+    const arrows = it.reply ? [{ from: it.reply.from, to: it.reply.to, color: 'red' }] : [];
+    rvSet(after, arrows);
+    el.text.innerHTML = '⚠️ <strong>Die Folge</strong><br>' + (it.reply
+      ? 'Der Gegner antwortet mit <b>' + rvMoveLabel(after, it.reply) + '</b>. ' + rvDescribeReply(after, it.reply, r.src.color)
+      : 'Danach steht deine Stellung nach Einschätzung des Computers deutlich schlechter.') +
+      (it.tags && it.tags.length ? '<br><span style="opacity:0.85;">Muster: ' + it.tags.join(', ') + '.</span>' : '');
+  } else if (step === 2) {
+    rvSet(base, [{ from: it.betterMove.from, to: it.betterMove.to, color: 'green' }]);
+    const gap = d.level === 'mate' ? 'Der bessere Zug hätte das Matt verhindert bzw. selbst eines vorbereitet.' : 'Damit steht es nach Computer-Einschätzung etwa ' + (Math.max(0, -it.swing) / 100).toFixed(1).replace('.', ',') + ' Bauern besser für dich.';
+    el.text.innerHTML = '💡 <strong>Die Idee</strong><br>Besser war <b>' + better + '</b> (grüner Pfeil). ' + (it.betterText || '') + '<br>' + gap;
+  } else if (step === 3) {
+    rvSet(base, []);
+    rv.wrong = 0; rv.busy = false;
+    el.text.innerHTML = '🎯 <strong>Jetzt du!</strong><br>Spiele in dieser Stellung den besseren Zug – oder einen, der ähnlich gut ist. Ich prüfe ihn mit dem Computer.';
+    el.next.style.display = 'none';
+    el.sol.style.display = 'block'; el.sol.textContent = '👀 Zeig mir den Zug';
+    document.getElementById('statusBar').textContent = '🎯 Finde den besseren Zug';
+  } else {
+    reviewTip();
+  }
+}
+
+function reviewTip(prefix) {
+  const t = state.train, r = t.card.review, it = r.item, el = trainElements();
+  t.rv.step = 4;
+  const key = (it.tags || []).find(x => RV_TIPS[x]) || 'Stellung verschlechtert';
+  el.prog.textContent = '🎓 Moment ' + (r.index + 1) + ' von ' + r.count + ' · Zug ' + it.moveNumber + ' · Schritt 5/5';
+  el.text.innerHTML = (prefix ? prefix + '<br>' : '') + '🧠 <strong>Merksatz fürs nächste Mal</strong><br>' + RV_TIPS[key] +
+    '<br>🧭 Frag dich: ' + RV_QUESTIONS[(r.index + it.moveNumber) % RV_QUESTIONS.length];
+  el.sol.style.display = 'none';
+  el.next.style.display = 'block';
+  el.next.textContent = (t.pos + 1 >= t.queue.length) ? 'Fertig ✓' : (r.index + 1 >= r.count ? 'Zur Zusammenfassung →' : 'Nächster Moment →');
+  t.awaitingNext = true; t.rv.done = true;
+  document.getElementById('statusBar').textContent = '🎓 Nachbesprechung';
+}
+
+function reviewNext() {
+  const t = state.train, r = t.card.review;
+  if (r.kind === 'intro') { t.awaitingNext = true; t.rv.done = true; advanceTrain(); return; }
+  if (t.rv.step < 2) reviewShow(t.rv.step + 1);
+  else if (t.rv.step === 2) reviewShow(3);
+}
+
+function reviewReveal() {
+  const t = state.train, r = t.card.review;
+  if (!r || r.kind !== 'item' || t.rv.step !== 3 || t.rv.busy) return;
+  const it = r.item;
+  rvSet(rvGameAt(r.src, it.plyIdx), [{ from: it.betterMove.from, to: it.betterMove.to, color: 'green' }]);
+  reviewTip('👀 Der Zug war <b>' + rvMoveLabel(rvGameAt(r.src, it.plyIdx), it.betterMove) + '</b> (grüner Pfeil).');
+}
+
+async function reviewMove(move) {
+  const t = state.train, r = t.card.review, rv = t.rv;
+  if (!r || r.kind !== 'item' || rv.step !== 3 || rv.busy || t.awaitingNext) return;
+  const it = r.item, g = state.game, token = t.token, el = trainElements();
+  state.selected = null; state.legalForSelected = [];
+  const f = g.legalMoves(g.turn).find(m => m.from.r === move.from.r && m.from.c === move.from.c && m.to.r === move.to.r && m.to.c === move.to.c);
+  if (!f) { render(); return; }
+  f.promoteTo = move.promoteTo || f.promoteTo || 'q';
+  const exact = movesMatch(f.from, f.to, it.betterMove);
+  const done = (prefix, arrowMove) => { rvSet(rvGameAt(r.src, it.plyIdx, f), []); reviewTip(prefix); };
+  if (exact) { stuckPlay(f); reviewTip('✅ <b>Genau!</b> Das ist der Zug des Computers.'); return; }
+  if (f.from.r === it.playerMove.from.r && f.from.c === it.playerMove.from.c && f.to.r === it.playerMove.to.r && f.to.c === it.playerMove.to.c) {
+    rv.wrong++;
+    el.text.innerHTML = '🔁 Das ist der Zug aus deiner Partie – er war der Fehler. Versuch etwas anderes.' + (rv.wrong >= 2 ? '' : '');
+    render();
+    if (rv.wrong >= 2) reviewReveal();
+    return;
+  }
+  rv.busy = true;
+  const snap = snapshot(g);
+  g.move({ from: f.from, to: f.to, castle: f.castle, promoteTo: f.promoteTo });
+  render();
+  el.text.innerHTML = '⏳ Der Computer prüft deinen Zug …';
+  const after = await stuckAnalyse(g, 1, 700);
+  if (state.train !== t || t.token !== token) return;
+  rv.busy = false;
+  if (after) {
+    const loss = clampEval(it.before) - clampEval(-after[0].score);
+    if (loss <= 80) { reviewTip('✅ <b>Auch gut!</b> ' + rvMoveLabel(rvGameAt(r.src, it.plyIdx), f) + ' ist nach Computer-Einschätzung fast so stark wie der Zug aus der Analyse.'); return; }
+    restore(g, snap);
+    rv.wrong++;
+    render();
+    if (rv.wrong >= 2) { reviewReveal(); return; }
+    el.text.innerHTML = '🔴 Damit steht es nach Computer-Einschätzung etwa <b>' + (loss / 100).toFixed(1).replace('.', ',') + ' Bauern</b> schlechter als nötig. Versuch einen anderen Zug – schau auf die Checkliste: ' + RV_QUESTIONS[rv.wrong % RV_QUESTIONS.length];
+  } else {
+    restore(g, snap); render();
+    rv.wrong++;
+    if (rv.wrong >= 2) reviewReveal(); else el.text.innerHTML = '⚠️ Ich kann den Zug gerade nicht prüfen. Versuch den besten Zug aus der Analyse oder tippe auf „Zeig mir den Zug“.';
+  }
+}
 </script>
 <script>
   if ('serviceWorker' in navigator) {
