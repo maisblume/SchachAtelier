@@ -112,6 +112,9 @@ body {
 .mini-board .ms.mt { box-shadow: inset 0 0 0 100px rgba(255, 170, 0, 0.8); }
 .mini-board .ms.mm { outline: 2px solid #e84fa8; outline-offset: -2px; }
 .sq.idea { outline: 3px solid #e84fa8; outline-offset: -3px; z-index: 1; }
+.train-stuck-row { display: flex; gap: 6px; align-items: stretch; }
+.train-stuck-row .train-row { flex: 1; }
+.train-stuck-del { background: rgba(128,128,128,0.18); border: none; border-radius: 12px; color: inherit; padding: 0 12px; cursor: pointer; }
 .train-reset { background: none; border: none; color: inherit; opacity: 0.5; font-size: 12px; text-decoration: underline; cursor: pointer; margin-top: 6px; }
 body.theme-classic .train-go { background: #7a2e2e; color: #f6e9d9; }
 body.theme-classic .train-go.done { background: transparent; color: inherit; }
@@ -565,11 +568,13 @@ body.theme-960 .pos960-input input { background: #23255a; color: #eef0ff; }
     <div id="trainText"></div>
     <button class="btn" id="trainNextBtn" style="display:none; margin-top:8px; width:100%;">Weiter →</button>
     <button class="btn secondary" id="trainSolutionBtn" style="margin-top:8px;">💡 Lösung zeigen</button>
+    <button class="btn secondary" id="trainCopyBtn" style="display:none; margin-top:8px;">📋 Stellung kopieren (zum Besprechen im Chat)</button>
     <button class="btn secondary" id="trainStopBtn">✕ Training beenden</button>
   </div>
 
   <div class="controls board-extras-row" id="boardExtrasRow">
     <button class="btn secondary" id="evalToggleBtn">📊 Bewertung</button>
+    <button class="btn secondary" id="stuckBtn">🤔 Hier hänge ich</button>
   </div>
 
   <div class="timeline-row" id="timelineRow" style="display:none;">
@@ -1381,7 +1386,7 @@ const NEW_PER_SESSION = 3;
 const UNLOCK_RATIO = 0.7;                   // share of a unit that must be seen before the next opens
 
 const TRAIN_TOPICS = ['Taktik', 'Eröffnungen', 'Fallen', 'Endspiele', 'Mittelspiel'];
-const TRAIN_TOPIC_ICONS = { 'Taktik': '🎯', 'Eröffnungen': '📖', 'Fallen': '⚡', 'Endspiele': '♟️', 'Mittelspiel': '⚔️', 'Eigene Fehler': '🔁' };
+const TRAIN_TOPIC_ICONS = { 'Taktik': '🎯', 'Eröffnungen': '📖', 'Fallen': '⚡', 'Endspiele': '♟️', 'Mittelspiel': '⚔️', 'Eigene Fehler': '🔁', 'Knackpunkte': '🤔' };
 
 const OPENING_SIDE = { italian: 'w', ruylopez: 'w', vienna: 'w', qgambit: 'w', london: 'w', english: 'w', reti: 'w',
                        sicilian: 'b', french: 'b', carokann: 'b', scandi: 'b', kingsindian: 'b' };
@@ -1545,6 +1550,10 @@ function getCards() {
 }
 function cardById(id) {
   getCards();
+  if (id.indexOf('k:') === 0) {
+    const s = loadStuck().find(x => String(x.timestamp) === id.slice(2));
+    return s ? stuckToCard(s) : null;
+  }
   if (id.indexOf('m:') === 0) {
     const m = loadMistakes().find(x => String(x.timestamp) === id.slice(2));
     return m ? mistakeToCard(m) : null;
@@ -1672,7 +1681,7 @@ function planDaily() {
   const newN = allDue.length >= 12 ? 0 : (allDue.length >= 8 ? 1 : NEW_PER_SESSION);
   const due = allDue.slice(0, MAX_DUE_PER_SESSION);
   const fresh = nextNewCardIds(newN);
-  return { due, fresh, dueTotal: allDue.length, mist: dueMistakeIds() };
+  return { due, fresh, dueTotal: allDue.length, mist: dueMistakeIds(), stuck: dueStuckIds() };
 }
 function shuffled(a) {
   const x = a.slice();
@@ -1691,7 +1700,7 @@ function trainElements() {
 
 function startDailyTraining() {
   const plan = planDaily();
-  const ids = shuffled(plan.due.concat(plan.mist)).concat(plan.fresh);
+  const ids = shuffled(plan.due.concat(plan.mist)).concat(plan.stuck).concat(plan.fresh);
   if (!ids.length) return;
   startTrainSession('daily', ids, true);
 }
@@ -1737,7 +1746,9 @@ function trainBoardOnlyUI() {
 
 function buildCardGame(card) {
   let g;
-  if (card.mistake) {
+  if (card.stuck) {
+    g = buildStuckGame(card.stuck);
+  } else if (card.mistake) {
     g = buildMistakeGame(card.mistake);
   } else if (card.pieces) {
     g = new ChessGame({ customPieces: card.pieces, turn: card.turn });
@@ -1780,10 +1791,13 @@ function loadTrainCard() {
   el.bar.style.display = 'block';
   el.next.style.display = 'none';
   el.sol.style.display = t.guided ? 'none' : 'block';
+  el.sol.textContent = card.stuck ? '🏁 Plan beenden & auswerten' : '💡 Lösung zeigen';
+  document.getElementById('trainCopyBtn').style.display = card.stuck ? 'block' : 'none';
   const kind = t.retry ? '🔄 Nochmal' : (t.isNew ? '🆕 Neu' : '🔁 Wiederholung');
   el.prog.textContent = 'Karte ' + (t.pos + 1) + ' von ' + t.queue.length + ' · ' + kind + ' · ' + TRAIN_TOPIC_ICONS[card.topic] + ' ' + card.topic;
   const reveals = t.isNew || ['Eröffnungen', 'Fallen'].includes(card.topic);   // the title would spoil a review puzzle
   document.getElementById('statusBar').textContent = '🎓 Training' + (reveals ? ': ' + card.title : '');
+  if (card.stuck) { stuckBegin(); return; }
   setTrainPrompt();
   trainAdvance();
 }
@@ -1861,6 +1875,7 @@ function attemptTrainMove(move) {
   const t = state.train;
   if (!t || t.awaitingNext || state.aiThinking) return;
   const card = t.card;
+  if (card.stuck) { stuckMove(move); return; }
   const expected = moveStrToRC(card.line[t.lineIdx]);
   let ok = movesMatch(move.from, move.to, expected);
   let mateShortcut = false;
@@ -1904,6 +1919,7 @@ function attemptTrainMove(move) {
 function revealTrainSolution(auto) {
   const t = state.train;
   if (!t || t.awaitingNext) return;
+  if (t.card.stuck) { if (!t.sk || !t.sk.busy) stuckEnd(); return; }
   t.hinted = true;
   t.token++;
   const card = t.card;
@@ -1969,6 +1985,7 @@ function advanceTrain() {
 function finishTrain(completed) {
   const t = state.train;
   if (!t) return;
+  document.getElementById('trainCopyBtn').style.display = 'none';
   state.train = null;
   t.token++;
   clearBoardArrows();
@@ -2039,14 +2056,14 @@ function renderTrainHome() {
       '<br><span style="opacity:0.8;">Morgen warten ca. ' + dueTomorrow + ' Wiederholungen.</span></div>';
   }
 
-  const nMist = plan.mist.length;
-  const nDue = plan.due.length + nMist, nNew = plan.fresh.length;
-  const minutes = Math.max(2, Math.round((nDue + nNew) * 1.1));
+  const nMist = plan.mist.length, nStuck = plan.stuck.length;
+  const nDue = plan.due.length + nMist + nStuck, nNew = plan.fresh.length;
+  const minutes = Math.max(2, Math.round((nDue + nNew) * 1.1 + nStuck * 3));
   h += '<div class="train-hero">';
   h += '<div class="train-streak">' + (streak ? '🔥 ' + streak + (streak === 1 ? ' Tag' : ' Tage') + ' in Folge' : '🔥 Starte heute deine Serie') + (doneToday ? ' · heute schon trainiert ✅' : '') + '</div>';
   if (nDue + nNew > 0) {
     h += '<button class="train-go" data-act="daily">▶ ' + (doneToday ? 'Noch eine Runde' : 'Tagestraining starten') + '</button>';
-    h += '<div class="train-sub">' + (nDue ? nDue + (nDue === 1 ? ' Wiederholung' : ' Wiederholungen') + (nMist ? ' (davon ' + nMist + ' eigene' + (nMist === 1 ? 'r Fehler' : ' Fehler') + ')' : '') : '') + (nDue && nNew ? ' · ' : '') + (nNew ? nNew + (nNew === 1 ? ' neue Karte' : ' neue Karten') : '') + ' · ca. ' + minutes + ' Min</div>';
+    h += '<div class="train-sub">' + (nDue ? nDue + (nDue === 1 ? ' Wiederholung' : ' Wiederholungen') + (nMist ? ' (davon ' + nMist + ' eigene' + (nMist === 1 ? 'r Fehler' : ' Fehler') + ')' : '') + (nStuck ? ' (inkl. 1 Knackpunkt)' : '') : '') + (nDue && nNew ? ' · ' : '') + (nNew ? nNew + (nNew === 1 ? ' neue Karte' : ' neue Karten') : '') + ' · ca. ' + minutes + ' Min</div>';
   } else {
     h += '<div class="train-go done">🎉 Alles erledigt – bis morgen!</div><div class="train-sub">Es ist nichts mehr fällig. Du kannst im Lernpfad trotzdem üben.</div>';
   }
@@ -2060,6 +2077,7 @@ function renderTrainHome() {
   });
   h += '<div class="train-legend">Balken: hell = gelernt, mittel = sicher (3× richtig), voll = gemeistert 🌟 (5× richtig)</div>';
 
+  h += stuckHomeHTML();
   h += '<div class="train-sec-title">Lernpfad</div>';
   const pathAll = getPath();
   let firstLocked = pathAll.findIndex((u, i) => !isUnitUnlocked(i));
@@ -2093,6 +2111,9 @@ function renderTrainHome() {
     const act = b.dataset.act;
     if (act === 'daily') startDailyTraining();
     else if (act === 'unit') startUnitTraining(+b.dataset.i);
+    else if (act === 'stuck') { startTrainSession('stuck', [b.dataset.id], true); }
+    else if (act === 'stuckcopy') { const s = loadStuck().find(x => 'k:' + x.timestamp === b.dataset.id); if (s) copyStuckText(s, b); }
+    else if (act === 'stuckdel') { saveStuckList(loadStuck().filter(x => 'k:' + x.timestamp !== b.dataset.id)); renderTrainHome(); }
     else if (act === 'test') startMiniTest(+b.dataset.i);
     else if (act === 'cheat') { state.trainView = 'cheat'; renderTrainHome(); }
     else if (act === 'more') { state.trainShowAll = true; renderTrainHome(); }
@@ -2183,6 +2204,313 @@ function fenFromCard(card) {
     grid[r][c] = p.color === 'w' ? p.type.toUpperCase() : p.type;
   });
   return grid.map(row => { let s = '', e = 0; row.forEach(x => { if (!x) e++; else { if (e) { s += e; e = 0; } s += x; } }); return s + (e || ''); }).join('/') + ' w - - 0 1';
+}
+
+
+/* ---------- Knackpunkte (positions where you felt stuck) ---------- */
+const STUCK_CHECK = '🧭 <strong>Checkliste:</strong> ① Was droht mir? ② Was droht ihm? ③ Welche meiner Figuren steht am schlechtesten? ④ Schach, Schlagen, Drohen? ⑤ Welches Feld oder welche Linie kann ich besetzen?';
+const STUCK_PLAN_MOVES = 3;
+const STUCK_INTERVALS = [1, 3, 7];
+
+function escHTML(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); }
+
+function buildStuckGame(s) {
+  const g = s.chess960 ? new ChessGame({ chess960: true, seed: s.posSeed }) : new ChessGame({ chess960: false });
+  (s.history || []).forEach(mv => g.move({ from: mv.from, to: mv.to, castle: mv.castle, promoteTo: mv.promoteTo }));
+  return g;
+}
+function stuckToCard(s) {
+  return { id: 'k:' + s.timestamp, topic: 'Knackpunkte', theme: 'Knackpunkt', title: 'Dein Knackpunkt', diff: 'mittel',
+    stuck: s, side: s.side, line: [], explanation: '', tip: 'Geh die Checkliste durch, bevor du ziehst.', marks: [], variation: '', wrong: '' };
+}
+function dueStuckIds() {
+  const d = loadSRS();
+  if (d.stuckDay && d.stuckDay.date === todayStr() && d.stuckDay.count >= 1) return [];
+  const today = todayStr();
+  return loadStuck().filter(s => !s.mastered && (s.due || today) <= today)
+    .sort((a, b) => ((a.due || '') < (b.due || '') ? -1 : 1) || (a.timestamp - b.timestamp))
+    .slice(0, 1).map(s => 'k:' + s.timestamp);
+}
+function updateStuckResult(card, passed) {
+  const list = loadStuck();
+  const s = list.find(x => 'k:' + x.timestamp === card.id);
+  if (s) {
+    s.tries = (s.tries || 0) + 1;
+    if (passed) {
+      s.passes = (s.passes || 0) + 1;
+      s.mastered = s.passes >= STUCK_INTERVALS.length;
+      s.due = addDays(todayStr(), STUCK_INTERVALS[Math.min(s.passes, STUCK_INTERVALS.length) - 1]);
+    } else {
+      s.passes = Math.max(0, (s.passes || 0) - 1);
+      s.due = addDays(todayStr(), 1);
+    }
+    saveStuckList(list);
+  }
+  const d = loadSRS();
+  const today = todayStr();
+  d.stuckDay = { date: today, count: ((d.stuckDay && d.stuckDay.date === today) ? d.stuckDay.count : 0) + 1 };
+  saveSRS(d);
+}
+
+function stuckHomeHTML() {
+  const list = loadStuck();
+  if (!list.length) {
+    return '<div class="train-sec-title">🤔 Meine Knackpunkte</div><div class="train-legend">Wenn du in einer Partie nicht weiterkommst, tippe dort auf „🤔 Hier hänge ich“. Die Stellung landet dann hier zum Üben.</div>';
+  }
+  const open = list.filter(s => !s.mastered).length;
+  let h = '<div class="train-sec-title">🤔 Meine Knackpunkte</div><div class="train-legend">' + open + ' offen · ' + (list.length - open) + ' gemeistert. Bis zu 1 pro Tag kommt automatisch ins Tagestraining.</div>';
+  list.slice(0, 6).forEach(s => {
+    const d = new Date(s.timestamp);
+    const label = (s.mastered ? '✅ ' : '') + d.getDate() + '.' + (d.getMonth() + 1) + '. · ' + (s.side === 'w' ? 'Weiß' : 'Schwarz') + ' am Zug · Zug ' + (Math.floor(s.history.length / 2) + 1) + (s.note ? ' · „' + escHTML(s.note) + '“' : '');
+    h += '<div class="train-stuck-row"><button class="train-row" data-act="stuck" data-id="k:' + s.timestamp + '"><span class="train-ico">🤔</span><span class="train-row-main"><span class="train-row-title" style="font-size:13px;">' + label + '</span></span></button>' +
+      '<button class="train-stuck-del" data-act="stuckcopy" data-id="k:' + s.timestamp + '" title="Stellung kopieren">📋</button>' +
+      '<button class="train-stuck-del" data-act="stuckdel" data-id="k:' + s.timestamp + '" title="Löschen">🗑</button></div>';
+  });
+  return h;
+}
+
+const clampEval = v => Math.max(-800, Math.min(800, v));
+function uciOf(m) { return sqName(m.from.r, m.from.c) + sqName(m.to.r, m.to.c) + (m.promoteTo && m.promoteTo !== 'q' ? m.promoteTo : ''); }
+function moveLabel(m) { return sqName(m.from.r, m.from.c) + '–' + sqName(m.to.r, m.to.c); }
+
+// Stockfish candidates (score = from the view of the side to move). null when no engine is available.
+async function stuckAnalyse(g, multiPV, movetime) {
+  if (stockfishBroken) return null;
+  try {
+    if (!stockfishEngine) stockfishEngine = await initStockfishWithFallback();
+    const r = await stockfishEngine.getBestMoveUCI(g.toFEN(g.chess960), { skill: 20, movetime, chess960: g.chess960, multiPV });
+    const list = Object.keys(r.candidates).map(Number).sort((a, b) => a - b).map(i => r.candidates[i]);
+    return list.length ? list : null;
+  } catch (e) { return null; }
+}
+
+function stuckSetText(html) { trainElements().text.innerHTML = html; }
+function stuckLive(t, token) { return state.train === t && t.token === token; }
+
+function stuckBegin() {
+  const t = state.train, card = t.card, s = card.stuck;
+  t.mover = null;
+  t.sk = { step: 0, phase: 'own', busy: false, plan: [], replies: [], baseP: null, after: null, ampel: null, ampelText: '', startLen: s.history.length, ending: false };
+  const who = s.side === 'w' ? 'Weiß' : 'Schwarz';
+  stuckSetText('🤔 <strong>Dein Knackpunkt</strong>' + (s.note ? '<br>📝 „' + escHTML(s.note) + '“' : '') +
+    '<br>' + who + ' ist am Zug. Denk erst nach, dann spiele deinen Zug – danach planst du bis zu ' + STUCK_PLAN_MOVES + ' Züge voraus.<br><span style="opacity:0.9;">' + STUCK_CHECK + '</span>');
+  t.sk.baseP = stuckAnalyse(state.game, 3, 900);      // runs while you think
+}
+
+function stuckMove(move) {
+  const t = state.train, sk = t.sk, g = state.game;
+  if (!sk || sk.busy || t.awaitingNext) return;
+  state.selected = null; state.legalForSelected = [];
+  const f = g.legalMoves(g.turn).find(m => m.from.r === move.from.r && m.from.c === move.from.c && m.to.r === move.to.r && m.to.c === move.to.c);
+  if (!f) { render(); return; }
+  f.promoteTo = move.promoteTo || f.promoteTo || 'q';
+  if (sk.phase === 'own') stuckOwn(f); else stuckGuess(f);
+}
+
+function stuckPlay(f) {
+  const g = state.game;
+  g.move({ from: f.from, to: f.to, castle: f.castle, promoteTo: f.promoteTo || 'q' });
+  state.lastMove = { from: f.from, to: f.to };
+  playMoveFeedback(!!f.capture);
+  clearBoardArrows();
+  render();
+}
+
+async function stuckOwn(f) {
+  const t = state.train, sk = t.sk, g = state.game, token = t.token, side = t.card.side;
+  sk.busy = true;
+  stuckPlay(f);
+  sk.plan.push({ label: moveLabel(f), uci: uciOf(f) });
+  const over = isGameOverStatus(g.gameStatus());
+  stuckSetText((sk.ampelText ? sk.ampelText + '<br>' : '') + '⏳ Der Computer prüft deinen Zug …');
+  const after = over ? null : await stuckAnalyse(g, 1, 700);
+  if (!stuckLive(t, token)) return;
+  sk.after = after;
+  if (sk.step === 0) {
+    const base = await sk.baseP;
+    if (!stuckLive(t, token)) return;
+    let mine = null;
+    if (g.gameStatus() === 'checkmate') mine = 800; else if (over) mine = 0; else if (after) mine = clampEval(-after[0].score);
+    if (base && mine !== null) {
+      const loss = clampEval(base[0].score) - mine;
+      sk.firstLoss = loss;
+      sk.ampel = loss <= 40 ? 'green' : (loss <= 120 ? 'yellow' : 'red');
+      const top = base[0].move === uciOf(f);
+      sk.ampelText = sk.ampel === 'green'
+        ? '🟢 <strong>Sehr gut</strong> – ' + (top ? 'das ist auch der Lieblingszug des Computers.' : 'der Computer bewertet deinen Zug fast wie seinen besten.')
+        : sk.ampel === 'yellow'
+          ? '🟡 <strong>Okay</strong> – spielbar, aber der Computer sieht etwas Besseres. Das zeige ich dir am Ende.'
+          : '🔴 <strong>Schwächer</strong> – die Stellung wird dadurch spürbar schlechter. Am Ende siehst du, was besser gewesen wäre.';
+    } else {
+      sk.ampelText = '⚠️ Die Computer-Analyse ist gerade nicht verfügbar – ich zeige dir nur deinen Plan.';
+    }
+  }
+  if (over || sk.step >= STUCK_PLAN_MOVES - 1 || !after) { stuckEnd(); return; }
+  sk.phase = 'opp'; t.mover = g.turn; sk.busy = false;
+  stuckSetText(sk.ampelText + '<br>🎯 <strong>Vorausplan ' + (sk.step + 1) + '/' + STUCK_PLAN_MOVES + ':</strong> Was antwortet der Gegner? Spiele den Zug für ihn.');
+}
+
+async function stuckGuess(f) {
+  const t = state.train, sk = t.sk, g = state.game, token = t.token;
+  sk.busy = true;
+  const reply = sk.after && sk.after[0] ? uciToMove(g, sk.after[0].move) : null;
+  t.mover = null; sk.phase = 'own';
+  if (!reply) { stuckEnd(); return; }
+  const same = reply.from.r === f.from.r && reply.from.c === f.from.c && reply.to.r === f.to.r && reply.to.c === f.to.c;
+  clearBoardArrows();
+  if (!same) drawBoardArrow(f.from, f.to, 'red');
+  drawBoardArrow(reply.from, reply.to, 'green');
+  render();
+  const fb = same ? '✅ Genau, das würde auch der Computer spielen (' + moveLabel(reply) + ').'
+    : '🔁 Du hast ' + moveLabel(f) + ' erwartet (rot), der Computer spielt eher ' + moveLabel(reply) + ' (grün).';
+  stuckSetText(fb);
+  await delay(1700);
+  if (!stuckLive(t, token)) return;
+  reply.promoteTo = reply.promoteTo || 'q';
+  stuckPlay(reply);
+  sk.replies.push(moveLabel(reply));
+  sk.step++;
+  if (isGameOverStatus(g.gameStatus())) { stuckEnd(); return; }
+  sk.busy = false;
+  stuckSetText(fb + '<br>➡️ <strong>Dein Zug ' + (sk.step + 1) + ' von ' + STUCK_PLAN_MOVES + ':</strong> Wie setzt du deinen Plan fort? Oder tippe unten auf „Plan beenden“.');
+}
+
+async function stuckEnd() {
+  const t = state.train;
+  if (!t || !t.sk || t.sk.ending || t.awaitingNext) return;
+  const sk = t.sk, card = t.card, s = card.stuck, token = t.token, g = state.game;
+  sk.ending = true; sk.busy = true; t.mover = null;
+  trainElements().sol.style.display = 'none';
+  stuckSetText((sk.ampelText ? sk.ampelText + '<br>' : '') + '⏳ Auswertung läuft … (kann ein paar Sekunden dauern)');
+  if (!sk.plan.length) {      // gave up before any move: just show what the computer prefers
+    const b0 = await sk.baseP;
+    if (!stuckLive(t, token)) return;
+    clearBoardArrows();
+    let txt = '🖥️ Ohne eigenen Zug kann ich nichts bewerten. ';
+    if (b0) {
+      b0.slice(0, 3).forEach((c, i) => { const m = uciToMove(g, c.move); if (m && i === 0) drawBoardArrow(m.from, m.to, 'green'); });
+      const names = b0.slice(0, 3).map(c => { const m = uciToMove(g, c.move); return m ? moveLabel(m) : null; }).filter(Boolean);
+      txt += 'Der Computer würde ' + names.join(', ') + ' in Betracht ziehen (grüner Pfeil = sein Favorit). Versuch es beim nächsten Mal selbst!';
+    } else txt += 'Die Computer-Analyse ist gerade nicht verfügbar.';
+    t.results[card.id] = false;
+    t.awaitingNext = true;
+    const el0 = trainElements();
+    el0.text.innerHTML = txt;
+    el0.next.textContent = (t.pos + 1 >= t.queue.length) ? 'Fertig ✓' : 'Weiter →';
+    el0.next.style.display = 'block';
+    document.getElementById('statusBar').textContent = '📚 Zum Weiterüben';
+    return;
+  }
+  const sideToMoveIsMe = () => g.turn === s.side;
+  // value of your plan (from your view)
+  let myEval = null;
+  const st = g.gameStatus();
+  if (st === 'checkmate') myEval = sideToMoveIsMe() ? -800 : 800;
+  else if (isGameOverStatus(st)) myEval = 0;
+  else { const a = await stuckAnalyse(g, 1, 700); if (a) myEval = clampEval(a[0].score * (sideToMoveIsMe() ? 1 : -1)); }
+  if (!stuckLive(t, token)) return;
+  const plies = Math.max(1, g.history.length - sk.startLen);
+  const base = await sk.baseP;
+  if (!stuckLive(t, token)) return;
+  // the computer's own line with the same length
+  const eg = buildStuckGame(s);
+  const engLabels = [];
+  let engEval = null, firstEng = null;
+  if (base) {
+    for (let i = 0; i < plies; i++) {
+      let uci = i === 0 ? base[0].move : null;
+      if (i > 0) { const a = await stuckAnalyse(eg, 1, 600); if (!stuckLive(t, token)) return; uci = a ? a[0].move : null; }
+      const m = uci && uciToMove(eg, uci);
+      if (!m) break;
+      if (i === 0) firstEng = m;
+      engLabels.push(moveLabel(m));
+      eg.move({ from: m.from, to: m.to, castle: m.castle, promoteTo: m.promoteTo || 'q' });
+      if (isGameOverStatus(eg.gameStatus())) break;
+    }
+    const est = eg.gameStatus();
+    if (est === 'checkmate') engEval = (eg.turn === s.side) ? -800 : 800;
+    else if (isGameOverStatus(est)) engEval = 0;
+    else { const a = await stuckAnalyse(eg, 1, 700); if (!stuckLive(t, token)) return; if (a) engEval = clampEval(a[0].score * (eg.turn === s.side ? 1 : -1)); }
+  }
+  let planVerdict = null, gap = null;
+  if (myEval !== null && engEval !== null) {
+    gap = engEval - myEval;
+    planVerdict = gap <= 50 ? 'green' : (gap <= 150 ? 'yellow' : 'red');
+  }
+  // interleaved plan text
+  const mine = [];
+  sk.plan.forEach((p, i) => { mine.push(p.label); if (sk.replies[i]) mine.push(sk.replies[i]); });
+  const fmt = arr => arr.map((x, i) => (i % 2 === 0 ? (Math.floor(i / 2) + 1) + '. ' : '') + x).join(' ');
+  const pv = planVerdict === 'green' ? '🟢 <strong>Dein Plan hält mit dem Computer mit.</strong>'
+    : planVerdict === 'yellow' ? '🟡 <strong>Dein Plan ist okay</strong>, der Computer kommt aber etwas besser raus.'
+    : planVerdict === 'red' ? '🔴 <strong>Dein Plan steht schlechter</strong> als die Zugfolge des Computers.' : '';
+  let html = (sk.ampelText ? sk.ampelText + '<br>' : '') + pv + '<br>📋 <strong>Dein Plan:</strong> ' + escHTML(fmt(mine)) +
+    (engLabels.length ? '<br>🖥️ <strong>Computer:</strong> ' + escHTML(fmt(engLabels)) : '');
+  if (gap !== null && gap > 50) html += '<br><span style="opacity:0.85;">Unterschied ca. ' + (gap / 100).toFixed(1).replace('.', ',') + ' Bauern.</span>';
+  html += '<br><span style="opacity:0.9;">💡 Frag dich beim nächsten Mal: ' + ['Was droht mir?', 'Welche Figur steht am schlechtesten?', 'Habe ich Schach, Schlagen oder Drohen geprüft?', 'Welches Feld kann ich besetzen?'][Math.floor(Math.random() * 4)] + '</span>';
+  // board: back to the start position with arrows
+  state.game = buildStuckGame(s);
+  state.lastMove = null; state.selected = null; state.legalForSelected = [];
+  render();
+  clearBoardArrows();
+  if (firstEng) drawBoardArrow(firstEng.from, firstEng.to, 'green');
+  const my0 = sk.plan[0];
+  if (my0 && firstEng && my0.uci !== uciOf(firstEng)) {
+    const a = algToRC(my0.uci.slice(0, 2)), b = algToRC(my0.uci.slice(2, 4));
+    drawBoardArrow(a, b, 'red');
+    html += '<br><span style="opacity:0.85;">🟢 Pfeil: Computer · 🔴 Pfeil: dein erster Zug.</span>';
+  }
+  const evaluated = planVerdict !== null || sk.ampel !== null;
+  const passed = evaluated && sk.ampel !== 'red' && planVerdict !== 'red';
+  if (t.record && evaluated && !t.retry) { updateStuckResult(card, passed); }
+  t.results[card.id] = passed;
+  t.awaitingNext = true;
+  trainElements().text.innerHTML = html + (t.record && evaluated ? '<br><span style="opacity:0.8;">' + (passed ? '📅 Kommt später zur Wiederholung.' : '📅 Kommt morgen wieder.') + '</span>' : '');
+  const el = trainElements();
+  el.next.textContent = (t.pos + 1 >= t.queue.length) ? 'Fertig ✓' : 'Weiter →';
+  el.next.style.display = 'block';
+  document.getElementById('statusBar').textContent = passed ? '✅ Guter Plan' : '📚 Zum Weiterüben';
+}
+
+
+/* ---------- copy a Knackpunkt as text (to discuss it in the chat) ---------- */
+function stuckCopyText(s) {
+  const g = buildStuckGame(s);
+  const moves = g.history.map((m, i) => (i % 2 === 0 ? (Math.floor(i / 2) + 1) + '. ' : '') + (m.san || '?')).join(' ');
+  const who = s.side === 'w' ? 'Weiß' : 'Schwarz';
+  return 'Knackpunkt aus meiner Schachpartie – ' + who + ' ist am Zug (Zug ' + (Math.floor(s.history.length / 2) + 1) + ')\n' +
+    (s.note ? 'Meine Notiz: ' + s.note + '\n' : '') +
+    (s.chess960 ? 'Variante: Chess960\n' : '') +
+    'Zugfolge: ' + (moves || '–') + '\n' +
+    'FEN: ' + g.toFEN(g.chess960) + '\n' +
+    'Frage: Was sind hier gute Ideen und Pläne für ' + who + '? Bitte erkläre es verständlich.';
+}
+function copyStuckText(s, btn) {
+  const text = stuckCopyText(s);
+  const done = ok => {
+    if (!btn) return;
+    const old = btn.dataset.label || btn.textContent;
+    btn.dataset.label = old;
+    btn.textContent = ok ? '✅ Kopiert' : '⚠️ Kopieren nicht möglich';
+    setTimeout(() => { btn.textContent = old; }, 2000);
+  };
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => done(true), () => fallbackCopy(text, done));
+      return;
+    }
+  } catch (e) { /* fall through */ }
+  fallbackCopy(text, done);
+}
+function fallbackCopy(text, done) {
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.focus(); ta.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    done(!!ok);
+  } catch (e) { done(false); }
 }
 </script>
 <script>
@@ -3272,6 +3600,23 @@ function recordMistake(entry) {
   list.unshift(Object.assign({ box: 1, mastered: false }, entry));
   if (list.length > MAX_SAVED_MISTAKES) list.length = MAX_SAVED_MISTAKES;
   saveMistakesList(list);
+}
+
+/* ---------- Knackpunkte: positions where the player felt stuck ---------- */
+const STUCK_KEY = 'schach_app_stuck_v1';
+const MAX_SAVED_STUCK = 40;
+function loadStuck() {
+  try { const raw = localStorage.getItem(STUCK_KEY); if (raw) return JSON.parse(raw); } catch (e) { /* ignore */ }
+  return [];
+}
+function saveStuckList(list) {
+  try { localStorage.setItem(STUCK_KEY, JSON.stringify(list)); } catch (e) { /* ignore */ }
+}
+function recordStuck(entry) {
+  const list = loadStuck();
+  list.unshift(Object.assign({ passes: 0, tries: 0, mastered: false, due: todayStr() }, entry));
+  if (list.length > MAX_SAVED_STUCK) list.length = MAX_SAVED_STUCK;
+  saveStuckList(list);
 }
 
 function deleteMistake(index) {
@@ -4841,7 +5186,8 @@ function onSquareClick(r, c) {
   }
   if (state.mode === 'openings' && state.currentTacticId && state.tacticSolved) return;
   const g = state.game;
-  if (g.turn !== state.playerColor) return;
+  const mover = (state.train && state.train.mover) || state.playerColor;   // Knackpunkt-Training: the player also moves for the opponent
+  if (g.turn !== mover) return;
   if (isGameOverStatus(g.gameStatus())) return;
 
   const p = g.board[r][c];
@@ -4854,9 +5200,9 @@ function onSquareClick(r, c) {
     }
   }
 
-  if (p && p.color === state.playerColor) {
+  if (p && p.color === mover) {
     state.selected = { r, c };
-    state.legalForSelected = g.legalMoves(state.playerColor).filter(m => m.from.r === r && m.from.c === c);
+    state.legalForSelected = g.legalMoves(mover).filter(m => m.from.r === r && m.from.c === c);
     render();
   } else {
     state.selected = null;
@@ -5124,7 +5470,8 @@ function exportBackup() {
     auto: localStorage.getItem(AUTO_KEY),
     srs: localStorage.getItem(SRS_KEY),
     history: localStorage.getItem(HISTORY_KEY),
-    mistakes: localStorage.getItem(MISTAKES_KEY)
+    mistakes: localStorage.getItem(MISTAKES_KEY),
+    stuck: localStorage.getItem(STUCK_KEY)
   };
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
@@ -5151,6 +5498,7 @@ function importBackupFile(file) {
       if (data.srs) localStorage.setItem(SRS_KEY, data.srs);
       if (data.history) localStorage.setItem(HISTORY_KEY, data.history);
       if (data.mistakes) localStorage.setItem(MISTAKES_KEY, data.mistakes);
+      if (data.stuck) localStorage.setItem(STUCK_KEY, data.stuck);
       alert('Backup wiederhergestellt! Die App lädt jetzt neu.');
       location.reload();
     } catch (e) {
@@ -5386,6 +5734,29 @@ document.getElementById('quizNextBtn').addEventListener('click', () => {
   advanceQuiz();
 });
 document.getElementById('trainNextBtn').addEventListener('click', () => advanceTrain());
+document.getElementById('stuckBtn').addEventListener('click', () => {
+  const btn = document.getElementById('stuckBtn');
+  const flash = (txt) => { btn.textContent = txt; setTimeout(() => { btn.textContent = '🤔 Hier hänge ich'; }, 2400); };
+  const g = state.game;
+  if (state.train || state.reviewIndex !== null || state.reviewingMistake) return;
+  if (!isCoachEligibleMode(state.mode) || isGameOverStatus(g.gameStatus())) return;
+  if (g.turn !== state.playerColor || g.history.length < 2) { flash('Erst an deinem Zug, nach ein paar Zügen'); return; }
+  let note = '';
+  if (state.mode !== 'blitz') {
+    const n = window.prompt('Kurze Notiz (optional): Was fällt dir gerade schwer?', '');
+    if (n) note = String(n).slice(0, 140);
+  }
+  recordStuck({
+    timestamp: Date.now(), mode: state.mode, chess960: g.chess960, posSeed: state.posSeed,
+    history: g.history.map(m => ({ from: m.from, to: m.to, castle: m.castle, promoteTo: m.promoteTo })),
+    side: g.turn, note
+  });
+  flash('✅ Knackpunkt gespeichert');
+});
+document.getElementById('trainCopyBtn').addEventListener('click', () => {
+  const t = state.train;
+  if (t && t.card && t.card.stuck) copyStuckText(t.card.stuck, document.getElementById('trainCopyBtn'));
+});
 document.getElementById('trainSolutionBtn').addEventListener('click', () => revealTrainSolution(false));
 document.getElementById('trainStopBtn').addEventListener('click', () => finishTrain(false));
 document.getElementById('quizStopBtn').addEventListener('click', () => {
