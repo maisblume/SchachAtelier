@@ -72,6 +72,53 @@ body {
 .opening-feedback.show { display: block; }
 .opening-back-btn { text-align: center; margin-bottom: 12px; }
 
+/* ---- Training home ---- */
+.train-home { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+.train-hero { border-radius: 14px; padding: 16px; text-align: center; background: rgba(128,128,128,0.16); }
+.train-streak { font-size: 13px; opacity: 0.9; margin-bottom: 10px; }
+.train-go { display: block; width: 100%; padding: 16px; font-size: 18px; font-weight: 800; border: none; border-radius: 12px; cursor: pointer; }
+.train-go.done { cursor: default; background: transparent; font-size: 16px; padding: 8px; }
+.train-sub { font-size: 12.5px; opacity: 0.8; margin-top: 8px; }
+.train-summary { border-radius: 12px; padding: 12px 14px; background: rgba(52,211,153,0.18); font-size: 13.5px; line-height: 1.5; }
+.train-sec-title { font-weight: 800; font-size: 14px; margin-top: 6px; }
+.train-topic { font-size: 12.5px; }
+.train-topic-head { display: flex; justify-content: space-between; margin-bottom: 4px; }
+.train-bar { height: 8px; border-radius: 6px; background: rgba(128,128,128,0.28); overflow: hidden; position: relative; width: 100%; }
+.train-bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 6px; }
+.train-bar .b1 { background: var(--train-b1, #d9b86a); }
+.train-bar .b2 { background: var(--train-b2, #c08a2e); }
+.train-bar .b3 { background: var(--train-b3, #7a2e2e); }
+.train-legend { font-size: 11px; opacity: 0.65; }
+.train-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: rgba(128,128,128,0.14); cursor: pointer; border: none; width: 100%; text-align: left; color: inherit; font: inherit; }
+.train-row.locked { opacity: 0.45; cursor: default; }
+.train-ico { font-size: 22px; width: 28px; text-align: center; }
+.train-row-main { flex: 1; display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; }
+.train-row-title { font-weight: 700; }
+.train-row-count { font-size: 12px; opacity: 0.75; }
+.train-free { display: flex; flex-wrap: wrap; gap: 6px; }
+.train-free .diff-btn { opacity: 1; }
+.train-more { background: none; border: 1px dashed rgba(128,128,128,0.5); color: inherit; opacity: 0.8; border-radius: 10px; padding: 10px; font-size: 13px; cursor: pointer; }
+.train-test { background: rgba(52,211,153,0.16); border: none; color: inherit; border-radius: 10px; padding: 8px 12px; font-size: 12.5px; cursor: pointer; margin: -4px 0 0 38px; text-align: left; }
+.cheat { border-radius: 12px; background: rgba(128,128,128,0.14); padding: 10px 12px; }
+.cheat summary { font-weight: 700; cursor: pointer; }
+.cheat-body { margin-top: 10px; display: flex; flex-direction: column; gap: 10px; font-size: 13px; line-height: 1.5; }
+.mini-board { display: grid; grid-template-columns: repeat(8, 1fr); width: 100%; max-width: 280px; aspect-ratio: 1; margin: 0 auto; border-radius: 6px; overflow: hidden; }
+.mini-board .ms { display: flex; align-items: center; justify-content: center; font-size: 22px; line-height: 1; }
+.mini-board .ms.l { background: #ece3d3; color: #1a1209; }
+.mini-board .ms.d { background: #7a5a3f; color: #1a1209; }
+.mini-board .ms.pw { color: #fff; text-shadow: 0 0 2px #000, 0 0 2px #000, 0 0 3px #000; }
+.mini-board .ms.pb { color: #111; text-shadow: 0 0 1px #fff; }
+.mini-board .ms.mf { box-shadow: inset 0 0 0 100px rgba(255, 214, 64, 0.55); }
+.mini-board .ms.mt { box-shadow: inset 0 0 0 100px rgba(255, 170, 0, 0.8); }
+.mini-board .ms.mm { outline: 2px solid #e84fa8; outline-offset: -2px; }
+.sq.idea { outline: 3px solid #e84fa8; outline-offset: -3px; z-index: 1; }
+.train-reset { background: none; border: none; color: inherit; opacity: 0.5; font-size: 12px; text-decoration: underline; cursor: pointer; margin-top: 6px; }
+body.theme-classic .train-go { background: #7a2e2e; color: #f6e9d9; }
+body.theme-classic .train-go.done { background: transparent; color: inherit; }
+body.theme-960 { --train-b1: #7ce8e0; --train-b2: #34ffe0; --train-b3: #ff7ce0; }
+body.theme-960 .train-go { background: #34ffe0; color: #101127; }
+body.theme-960 .train-go.done { background: transparent; color: inherit; }
+
 /* ---- Header / status ---- */
 .header { text-align: center; margin-bottom: 14px; position: relative; }
 .backup-btn {
@@ -177,6 +224,13 @@ body {
   opacity: 0.18;
   pointer-events: none;
 }
+/* Last move: strong tint on both squares, extra ring on the destination.
+   Inset box-shadows paint under the piece, so the piece stays fully visible. */
+body.theme-classic .sq.last-from { box-shadow: inset 0 0 0 100px rgba(255, 214, 64, 0.50); }
+body.theme-classic .sq.last-to   { box-shadow: inset 0 0 0 100px rgba(255, 196, 0, 0.70), inset 0 0 0 4px #e08a00; }
+/* 960: light squares are turquoise, so use opaque amber/orange (clearly different from turquoise, navy and the pink hints) */
+body.theme-960 .sq.last-from { box-shadow: inset 0 0 0 100px #ffc928; }
+body.theme-960 .sq.last-to   { box-shadow: inset 0 0 0 100px #ff8a1f, inset 0 0 0 4px #fff3c4; }
 .sq.in-check::after {
   content: '';
   position: absolute;
@@ -372,9 +426,10 @@ body.theme-960 .pos960-input input { background: #23255a; color: #eef0ff; }
   </div>
 
   <div class="diff-row" id="diffRow">
+    <button class="diff-btn active" data-diff="auto">🎯 Automatisch</button>
     <button class="diff-btn" data-diff="novice">🟣 Anfänger</button>
     <button class="diff-btn" data-diff="beginner">🟢 Einsteiger</button>
-    <button class="diff-btn active" data-diff="intermediate">🟡 Fortgeschr.</button>
+    <button class="diff-btn" data-diff="intermediate">🟡 Fortgeschr.</button>
     <button class="diff-btn" data-diff="strong">🟠 Stark</button>
     <button class="diff-btn" data-diff="expert">🔴 Experte</button>
     <button class="diff-btn" data-diff="master">⚫ Meister</button>
@@ -420,12 +475,14 @@ body.theme-960 .pos960-input input { background: #23255a; color: #eef0ff; }
   </div>
 
   <div class="diff-row" id="openingsSubNav" style="display:none;">
-    <button class="diff-btn active" data-section="lines">📖 Eröffnungen</button>
+    <button class="diff-btn active" data-section="home">🏠 Training</button>
+    <button class="diff-btn" data-section="lines">📖 Eröffnungen</button>
     <button class="diff-btn" data-section="traps">⚡ Fallen</button>
     <button class="diff-btn" data-section="endgames">♟️ Endspiele</button>
     <button class="diff-btn" data-section="tactics">🎯 Taktik</button>
   </div>
 
+  <div id="trainHome" class="train-home" style="display:none;"></div>
   <div id="openingSelect" class="opening-list" style="display:none;"></div>
   <div id="trapSelect" class="opening-list" style="display:none;"></div>
   <div id="endgameSelect" class="opening-list" style="display:none;"></div>
@@ -501,6 +558,14 @@ body.theme-960 .pos960-input input { background: #23255a; color: #eef0ff; }
     <div id="quizText"></div>
     <button class="btn" id="quizNextBtn" style="display:none; margin-top:8px; width:100%;">Weiter →</button>
     <button class="btn secondary" id="quizStopBtn">✕ Übung beenden</button>
+  </div>
+
+  <div class="mistake-review-bar" id="trainBar" style="display:none;">
+    <div id="trainProgress" style="font-size:12px; opacity:0.75; margin-bottom:4px;"></div>
+    <div id="trainText"></div>
+    <button class="btn" id="trainNextBtn" style="display:none; margin-top:8px; width:100%;">Weiter →</button>
+    <button class="btn secondary" id="trainSolutionBtn" style="margin-top:8px;">💡 Lösung zeigen</button>
+    <button class="btn secondary" id="trainStopBtn">✕ Training beenden</button>
   </div>
 
   <div class="controls board-extras-row" id="boardExtrasRow">
@@ -1138,6 +1203,989 @@ function chooseAIMove(game, difficulty, personality){
 }
 </script>
 <script>
+// Generated and verified with Stockfish (depth 20): every solution is the unique best move.
+const PUZZLES = [{"id":"g001","topic":"Endspiele","theme":"Bauernendspiel","title":"Bauernendspiel","diff":"mittel","fen":"8/8/6p1/K7/8/8/k7/8 b - - 0 1","turn":"b","line":["g6g5"],"explanation":"g5! Hier gewinnt nur dieser Zug. Bei anderen Zügen kommt der gegnerische König noch rechtzeitig heran — Remis.","marks":["a5","g5"],"variation":"g5  Kb5  g4  Kc6","wrong":""},
+{"id":"g002","topic":"Endspiele","theme":"König vor den Bauern","title":"König vor den Bauern","diff":"mittel","fen":"8/8/1K1p4/8/8/6k1/8/8 b - - 0 1","turn":"b","line":["g3f4"],"explanation":"Kf4! Der König gehört vor den Bauern. Nur so kann er die Umwandlungsfelder kontrollieren — andere Züge führen nur zum Remis.","marks":["b6","f4"],"variation":"Kf4  Kc6  Ke5  Kb5","wrong":""},
+{"id":"g003","topic":"Endspiele","theme":"Opposition","title":"Opposition","diff":"mittel","fen":"8/8/8/3k2p1/8/8/3K4/8 b - - 0 1","turn":"b","line":["d5d4"],"explanation":"Kd4! Opposition: Die Könige stehen sich mit einem Feld Abstand gegenüber, und der Gegner muss ausweichen. Nur so kommt dein König vor den Bauern — alle anderen Züge geben den Gewinn aus der Hand.","marks":["d2","d4"],"variation":"Kd4  Ke2  Ke4  Kf2","wrong":""},
+{"id":"g004","topic":"Endspiele","theme":"Bauernendspiel","title":"Bauernendspiel","diff":"mittel","fen":"8/6k1/8/8/8/3p2K1/8/8 b - - 0 1","turn":"b","line":["d3d2"],"explanation":"d2! Hier gewinnt nur dieser Zug. Bei anderen Zügen kommt der gegnerische König noch rechtzeitig heran — Remis.","marks":["g3","d2"],"variation":"d2  Kf3  d1=D+  Ke3","wrong":""},
+{"id":"g005","topic":"Endspiele","theme":"König vor den Bauern","title":"König vor den Bauern","diff":"mittel","fen":"1k6/8/8/8/3P4/3K4/8/8 w - - 0 1","turn":"w","line":["d3e4"],"explanation":"Ke4! Der König gehört vor den Bauern. Nur so kann er die Umwandlungsfelder kontrollieren — andere Züge führen nur zum Remis.","marks":["b8","e4"],"variation":"Ke4  Kc8  Ke5  Kd7","wrong":""},
+{"id":"g006","topic":"Endspiele","theme":"Opposition","title":"Opposition","diff":"mittel","fen":"8/1p6/8/4k3/8/3K4/8/8 b - - 0 1","turn":"b","line":["e5d5"],"explanation":"Kd5! Opposition: Die Könige stehen sich mit einem Feld Abstand gegenüber, und der Gegner muss ausweichen. Nur so kommt dein König vor den Bauern — alle anderen Züge geben den Gewinn aus der Hand.","marks":["d3","d5"],"variation":"Kd5  Kc3  Kc5  Kb3","wrong":""},
+{"id":"g007","topic":"Endspiele","theme":"Bauernendspiel","title":"Bauernendspiel","diff":"mittel","fen":"8/8/1K6/p7/8/7k/8/8 b - - 0 1","turn":"b","line":["a5a4"],"explanation":"a4! Hier gewinnt nur dieser Zug. Bei anderen Zügen kommt der gegnerische König noch rechtzeitig heran — Remis.","marks":["b6","a4"],"variation":"a4  Kc5  a3  Kc4","wrong":""},
+{"id":"g008","topic":"Endspiele","theme":"König vor den Bauern","title":"König vor den Bauern","diff":"mittel","fen":"8/5k2/8/8/8/3KP3/8/8 w - - 0 1","turn":"w","line":["d3d4"],"explanation":"Kd4! Der König gehört vor den Bauern. Nur so kann er die Umwandlungsfelder kontrollieren — andere Züge führen nur zum Remis.","marks":["f7","d4"],"variation":"Kd4  Ke6  Ke4  Kd6","wrong":""},
+{"id":"g009","topic":"Endspiele","theme":"Opposition","title":"Opposition","diff":"mittel","fen":"8/8/8/3pk3/8/8/3K4/8 b - - 0 1","turn":"b","line":["e5d4"],"explanation":"Kd4! Opposition: Die Könige stehen sich mit einem Feld Abstand gegenüber, und der Gegner muss ausweichen. Nur so kommt dein König vor den Bauern — alle anderen Züge geben den Gewinn aus der Hand.","marks":["d2","d4"],"variation":"Kd4  Ke2  Kc3  Ke1","wrong":""},
+{"id":"g010","topic":"Endspiele","theme":"Bauernendspiel","title":"Bauernendspiel","diff":"mittel","fen":"8/8/5K2/8/8/8/5Pk1/8 w - - 0 1","turn":"w","line":["f2f4"],"explanation":"f4! Hier gewinnt nur dieser Zug. Bei anderen Zügen kommt der gegnerische König noch rechtzeitig heran — Remis.","marks":["g2","f4"],"variation":"f4  Kf3  f5  Ke3","wrong":""},
+{"id":"g011","topic":"Endspiele","theme":"König vor den Bauern","title":"König vor den Bauern","diff":"mittel","fen":"8/8/8/8/6k1/3P4/5K2/8 w - - 0 1","turn":"w","line":["f2e3"],"explanation":"Ke3! Der König gehört vor den Bauern. Nur so kann er die Umwandlungsfelder kontrollieren — andere Züge führen nur zum Remis.","marks":["g4","e3"],"variation":"Ke3  Kf5  Kd4  Ke6","wrong":""},
+{"id":"g012","topic":"Endspiele","theme":"Opposition","title":"Opposition","diff":"mittel","fen":"8/8/5p2/8/4K3/7k/8/8 b - - 0 1","turn":"b","line":["h3g4"],"explanation":"Kg4! Opposition: Die Könige stehen sich mit einem Feld Abstand gegenüber, und der Gegner muss ausweichen. Nur so kommt dein König vor den Bauern — alle anderen Züge geben den Gewinn aus der Hand.","marks":["e4","g4"],"variation":"Kg4  Ke3  f5  Kf2","wrong":"f5+? sieht verlockend aus. Der Gegner kann sich mit Kf4 verteidigen — dann ist nichts gewonnen."},
+{"id":"g013","topic":"Endspiele","theme":"Bauernendspiel","title":"Bauernendspiel","diff":"mittel","fen":"8/8/2K5/p7/8/8/4k3/8 b - - 0 1","turn":"b","line":["a5a4"],"explanation":"a4! Hier gewinnt nur dieser Zug. Bei anderen Zügen kommt der gegnerische König noch rechtzeitig heran — Remis.","marks":["c6","a4"],"variation":"a4  Kd6  a3  Ke6","wrong":""},
+{"id":"g014","topic":"Endspiele","theme":"König vor den Bauern","title":"König vor den Bauern","diff":"mittel","fen":"8/8/8/k1p5/8/8/3K4/8 b - - 0 1","turn":"b","line":["a5b4"],"explanation":"Kb4! Der König gehört vor den Bauern. Nur so kann er die Umwandlungsfelder kontrollieren — andere Züge führen nur zum Remis.","marks":["d2","b4"],"variation":"Kb4  Kc2  Kc4  Kd2","wrong":""},
+{"id":"g015","topic":"Endspiele","theme":"Bauernrennen","title":"Bauernrennen","diff":"mittel","fen":"5K2/8/4P3/1k6/8/5p2/8/8 w - - 0 1","turn":"w","line":["e6e7"],"explanation":"e7! Hier entscheidet jedes Tempo. Nur dieser Zug gewinnt — mit jedem anderen kommt der Gegner rechtzeitig mit.","marks":["b5","e7"],"variation":"e7  Kc4  e8=D  Kd3","wrong":""},
+{"id":"g016","topic":"Endspiele","theme":"Bauernrennen","title":"Bauernrennen","diff":"mittel","fen":"8/3K4/8/1p6/5P2/5k2/8/8 b - - 0 1","turn":"b","line":["f3f4"],"explanation":"Kxf4! Hier entscheidet jedes Tempo. Nur dieser Zug gewinnt — mit jedem anderen kommt der Gegner rechtzeitig mit.","marks":["d7","f4"],"variation":"Kxf4  Kc6  b4  Kb6","wrong":""},
+{"id":"g017","topic":"Endspiele","theme":"Bauernrennen","title":"Bauernrennen","diff":"mittel","fen":"1k1K4/8/8/5p2/4P3/8/8/8 b - - 0 1","turn":"b","line":["f5e4"],"explanation":"fxe4! Hier entscheidet jedes Tempo. Nur dieser Zug gewinnt — mit jedem anderen kommt der Gegner rechtzeitig mit.","marks":["d8","e4"],"variation":"fxe4  Ke7  e3  Kf6","wrong":""},
+{"id":"g018","topic":"Endspiele","theme":"Bauernrennen","title":"Bauernrennen","diff":"mittel","fen":"8/8/8/P7/8/4p3/8/2K4k w - - 0 1","turn":"w","line":["c1d1"],"explanation":"Kd1! Hier entscheidet jedes Tempo. Nur dieser Zug gewinnt — mit jedem anderen kommt der Gegner rechtzeitig mit.","marks":["h1","d1"],"variation":"Kd1  Kg2  Ke2  Kg3","wrong":""},
+{"id":"g019","topic":"Endspiele","theme":"Bauernrennen","title":"Bauernrennen","diff":"mittel","fen":"8/8/8/2P3k1/3K4/3p4/8/8 b - - 0 1","turn":"b","line":["d3d2"],"explanation":"d2! Hier entscheidet jedes Tempo. Nur dieser Zug gewinnt — mit jedem anderen kommt der Gegner rechtzeitig mit.","marks":["d4","d2"],"variation":"d2  c6  d1=D+  Kc5","wrong":""},
+{"id":"g020","topic":"Endspiele","theme":"Bauernrennen","title":"Bauernrennen","diff":"mittel","fen":"7K/8/8/p2P4/7k/8/8/8 b - - 0 1","turn":"b","line":["h4g5"],"explanation":"Kg5! Hier entscheidet jedes Tempo. Nur dieser Zug gewinnt — mit jedem anderen kommt der Gegner rechtzeitig mit.","marks":["h8","g5"],"variation":"Kg5  Kg7  Kf5  d6","wrong":""},
+{"id":"g021","topic":"Endspiele","theme":"Bauernrennen","title":"Bauernrennen","diff":"mittel","fen":"8/2k5/6K1/4P2p/8/8/8/8 w - - 0 1","turn":"w","line":["e5e6"],"explanation":"e6! Hier entscheidet jedes Tempo. Nur dieser Zug gewinnt — mit jedem anderen kommt der Gegner rechtzeitig mit.","marks":["c7","e6"],"variation":"e6  Kd6  Kf6  h4","wrong":"Kxh5? sieht verlockend aus. Der Gegner kann sich mit Kd7 verteidigen — dann ist nichts gewonnen."},
+{"id":"g022","topic":"Endspiele","theme":"Bauernrennen","title":"Bauernrennen","diff":"mittel","fen":"8/8/8/7P/4k3/4p3/8/2K5 b - - 0 1","turn":"b","line":["e4f3"],"explanation":"Kf3! Hier entscheidet jedes Tempo. Nur dieser Zug gewinnt — mit jedem anderen kommt der Gegner rechtzeitig mit.","marks":["c1","f3"],"variation":"Kf3  h6  e2  Kd2","wrong":""},
+{"id":"g023","topic":"Mittelspiel","theme":"Material gewinnen","title":"Mittelspiel: Material gewinnen","diff":"schwer","fen":"rnb1kb1r/pp2pp2/1qp4P/8/3PN3/3n4/PPPBNPP1/R2Q1K1R w - - 0 1","turn":"w","line":["c2d3"],"explanation":"cxd3! Der Springer stand ungedeckt — du gewinnst die Figur ohne Gegenwehr.","marks":["d3"],"variation":"cxd3  Sa6  Tb1  Dd8","wrong":"Sd6+? sieht verlockend aus. Der Gegner schlägt mit exd6 sofort zurück und es bleibt nichts gewonnen."},
+{"id":"g024","topic":"Mittelspiel","theme":"Material gewinnen","title":"Mittelspiel: Material gewinnen","diff":"schwer","fen":"r1bqk2r/ppp2pp1/2n1pB1p/3p4/2PP4/P1b1P3/1P1N1PPP/R2QKB1R b - - 0 1","turn":"b","line":["c3d2"],"explanation":"Lxd2+! Dieser Zug gewinnt Material – der Gegner kann nicht alles gleichzeitig decken.","marks":["d2"],"variation":"Lxd2+  Dxd2  gxf6  h4","wrong":"Dxf6? sieht verlockend aus. Der Gegner antwortet mit bxc3 und gewinnt selbst Material."},
+{"id":"g025","topic":"Mittelspiel","theme":"Material gewinnen","title":"Mittelspiel: Material gewinnen","diff":"schwer","fen":"r2qkb1r/1p3ppp/p1Bpbn2/4p1B1/4P3/2N5/PPP2PPP/R2Q1RK1 b - - 0 1","turn":"b","line":["b7c6"],"explanation":"bxc6! Der Läufer stand ungedeckt — du gewinnst die Figur ohne Gegenwehr.","marks":["c6"],"variation":"bxc6  Dd3  h6  Lxf6","wrong":""},
+{"id":"g026","topic":"Mittelspiel","theme":"Material gewinnen","title":"Mittelspiel: Material gewinnen","diff":"schwer","fen":"rn1qk2r/pp1bp1bp/2pp1pp1/3N3n/2PP3P/8/PP2PPP1/R1BQKBNR b - - 0 1","turn":"b","line":["c6d5"],"explanation":"cxd5! Dieser Zug gewinnt Material – der Gegner kann nicht alles gleichzeitig decken.","marks":["d5"],"variation":"cxd5  e4  dxe4  g4","wrong":""},
+{"id":"g027","topic":"Mittelspiel","theme":"Material gewinnen","title":"Mittelspiel: Material gewinnen","diff":"schwer","fen":"r2qk1r1/pp1b1pPp/2n1p3/3p4/5P2/1Nb4P/PPP2KP1/R1BQ1B1R w - - 0 1","turn":"w","line":["b2c3"],"explanation":"bxc3! Der Läufer stand ungedeckt — du gewinnst die Figur ohne Gegenwehr.","marks":["c3"],"variation":"bxc3  Dh4+  g3  Df6","wrong":""},
+{"id":"g028","topic":"Mittelspiel","theme":"Material gewinnen","title":"Mittelspiel: Material gewinnen","diff":"schwer","fen":"r1bqk2r/ppp2pp1/2np1n1p/2b1p3/1PB1P3/P4N2/2PP1PPP/RNBQ1RK1 w - - 0 1","turn":"w","line":["b4c5"],"explanation":"bxc5! Dieser Zug gewinnt Material – der Gegner kann nicht alles gleichzeitig decken.","marks":["c5"],"variation":"bxc5  Sxe4  Te1  Sxc5","wrong":""},
+{"id":"g029","topic":"Mittelspiel","theme":"Material gewinnen","title":"Mittelspiel: Material gewinnen","diff":"schwer","fen":"r1bq1rk1/p1p2pp1/1p3n1p/2PpB3/1b1P2PP/P1N1PP2/1P6/2nQKBNR w - - 0 1","turn":"w","line":["a3b4"],"explanation":"axb4! Der Läufer stand ungedeckt — du gewinnst die Figur ohne Gegenwehr.","marks":["b4"],"variation":"axb4  a5  Dxc1  axb4","wrong":"Dxc1? sieht verlockend aus. Der Gegner antwortet mit Lxc3+ und gewinnt selbst Material."},
+{"id":"g030","topic":"Mittelspiel","theme":"Material gewinnen","title":"Mittelspiel: Material gewinnen","diff":"schwer","fen":"rnbqkb1r/1p3ppp/p2p1n2/4p1B1/3NP3/2N2P2/PPP3PP/R2QKB1R b - - 0 1","turn":"b","line":["e5d4"],"explanation":"exd4! Dieser Zug gewinnt Material – der Gegner kann nicht alles gleichzeitig decken.","marks":["d4"],"variation":"exd4  Dxd4  Sc6  Dd2","wrong":""},
+{"id":"g031","topic":"Mittelspiel","theme":"Material gewinnen","title":"Mittelspiel: Material gewinnen","diff":"schwer","fen":"rn2kbnr/pp3ppp/2p5/4q3/4N1b1/5N2/PPP1QPPP/R1B1KB1R w - - 0 1","turn":"w","line":["f3e5"],"explanation":"Sxe5! Die Dame stand ungedeckt — du gewinnst die Figur ohne Gegenwehr.","marks":["e5"],"variation":"Sxe5  Lxe2  Lxe2  Sf6","wrong":""},
+{"id":"g032","topic":"Mittelspiel","theme":"Material gewinnen","title":"Mittelspiel: Material gewinnen","diff":"schwer","fen":"rn1qk2r/pp2bppp/3P1n2/1b2p3/2B5/3Q4/PPPN1PPP/R1B1K2R w - - 0 1","turn":"w","line":["c4b5"],"explanation":"Lxb5+! Dieser Zug gewinnt Material – der Gegner kann nicht alles gleichzeitig decken.","marks":["b5"],"variation":"Lxb5+  Sc6  dxe7  Dxd3","wrong":"dxe7? sieht verlockend aus. Der Gegner antwortet mit Dxd3 und gewinnt selbst Material."},
+{"id":"g033","topic":"Mittelspiel","theme":"Material gewinnen","title":"Mittelspiel: Material gewinnen","diff":"schwer","fen":"1rb1kb1r/2ppqpp1/p6p/1p1np3/4P3/5N1P/PPPP1PP1/RNBQ1RK1 w - - 0 1","turn":"w","line":["e4d5"],"explanation":"exd5! Der Springer stand ungedeckt — du gewinnst die Figur ohne Gegenwehr.","marks":["d5"],"variation":"exd5  d6  Te1  Lb7","wrong":"Sxe5? sieht verlockend aus. Der Gegner kann sich mit Se3 verteidigen — dann ist nichts gewonnen."},
+{"id":"g034","topic":"Mittelspiel","theme":"Material gewinnen","title":"Mittelspiel: Material gewinnen","diff":"schwer","fen":"r1bqkb1r/p1p2ppp/1p2p3/6B1/1nPPp3/5N2/PP2QPPP/R3KB1R b - - 0 1","turn":"b","line":["e4f3"],"explanation":"exf3! Dieser Zug gewinnt Material – der Gegner kann nicht alles gleichzeitig decken.","marks":["f3"],"variation":"exf3  Dxf3  Dxg5  Dxa8","wrong":"Sd3+? sieht verlockend aus. Der Gegner schlägt mit Dxd3 sofort zurück und es bleibt nichts gewonnen."},
+{"id":"g035","topic":"Mittelspiel","theme":"Material gewinnen","title":"Mittelspiel: Material gewinnen","diff":"schwer","fen":"r1b1k2r/pp1p1pbp/4p1p1/1qP4n/2P1P3/1P6/P1nBNPPP/R2Q1K1R w - - 0 1","turn":"w","line":["c4b5"],"explanation":"cxb5! Die Dame stand ungedeckt — du gewinnst die Figur ohne Gegenwehr.","marks":["b5"],"variation":"cxb5  Sxa1  g4  Sxb3","wrong":"Dxc2? sieht verlockend aus. Der Gegner kann sich mit Dxc5 verteidigen — dann ist nichts gewonnen."},
+{"id":"g036","topic":"Taktik","theme":"Matt in 1","title":"Matt in einem Zug","diff":"leicht","fen":"8/6pk/1p3Q2/1K5N/8/8/8/8 w - - 0 1","turn":"w","line":["f6g7"],"explanation":"Dxg7#! Schachmatt: Der gegnerische König hat keine Fluchtfelder, und das Schach lässt sich nicht abwehren.","marks":["h7","g7"],"variation":"Dxg7#","wrong":"Sxg7? sieht verlockend aus. Der Gegner kann sich mit Kg8 verteidigen — dann ist nichts gewonnen."},
+{"id":"g037","topic":"Taktik","theme":"Matt in 1","title":"Matt in einem Zug","diff":"leicht","fen":"4R3/2r5/8/8/8/2P5/1P3k1K/8 b - - 0 1","turn":"b","line":["c7h7"],"explanation":"Th7#! Schachmatt: Der gegnerische König hat keine Fluchtfelder, und das Schach lässt sich nicht abwehren.","marks":["h2","h7"],"variation":"Th7#","wrong":""},
+{"id":"g038","topic":"Taktik","theme":"Matt in 1","title":"Matt in einem Zug","diff":"leicht","fen":"8/kP4p1/p6p/1R6/8/6K1/8/8 w - - 0 1","turn":"w","line":["b7b8q"],"explanation":"b8=D#! Schachmatt: Der gegnerische König hat keine Fluchtfelder, und das Schach lässt sich nicht abwehren.","marks":["a7","b8"],"variation":"b8=D#","wrong":"b8=D#? sieht verlockend aus. Der Gegner kann sich mit Ka8 verteidigen — dann ist nichts gewonnen."},
+{"id":"g039","topic":"Taktik","theme":"Matt in 1","title":"Matt in einem Zug","diff":"leicht","fen":"2K5/k1P5/5pp1/8/8/8/3Q4/8 w - - 0 1","turn":"w","line":["d2a5"],"explanation":"Da5#! Schachmatt: Der gegnerische König hat keine Fluchtfelder, und das Schach lässt sich nicht abwehren.","marks":["a7","a5"],"variation":"Da5#","wrong":""},
+{"id":"g040","topic":"Taktik","theme":"Matt in 1","title":"Matt in einem Zug","diff":"leicht","fen":"8/1r6/8/8/8/5p2/KPk3PP/8 b - - 0 1","turn":"b","line":["b7a7"],"explanation":"Ta7#! Schachmatt: Der gegnerische König hat keine Fluchtfelder, und das Schach lässt sich nicht abwehren.","marks":["a2","a7"],"variation":"Ta7#","wrong":"Txb2+? sieht verlockend aus. Der Gegner kann sich mit Ka3 verteidigen — dann ist nichts gewonnen."},
+{"id":"g041","topic":"Taktik","theme":"Matt in 1","title":"Matt in einem Zug","diff":"leicht","fen":"4q3/6B1/7K/8/7k/8/2R4P/5B2 b - - 0 1","turn":"b","line":["e8h5"],"explanation":"Dh5#! Schachmatt: Der gegnerische König hat keine Fluchtfelder, und das Schach lässt sich nicht abwehren.","marks":["h6","h5"],"variation":"Dh5#","wrong":"De6+? sieht verlockend aus. Der Gegner kann sich mit Kh7 verteidigen — dann ist nichts gewonnen."},
+{"id":"g042","topic":"Taktik","theme":"Grundreihenmatt","title":"Grundreihenmatt","diff":"leicht","fen":"8/8/8/7k/8/8/1r4PP/7K b - - 0 1","turn":"b","line":["b2b1"],"explanation":"Tb1#! Grundreihenmatt: Der König steckt hinter seinen eigenen Bauern fest und hat keine Luft zum Atmen.","marks":["h1","b1"],"variation":"Tb1#","wrong":""},
+{"id":"g043","topic":"Taktik","theme":"Grundreihenmatt","title":"Grundreihenmatt","diff":"leicht","fen":"k7/pp6/8/8/8/8/8/2Q4K w - - 0 1","turn":"w","line":["c1c8"],"explanation":"Dc8#! Grundreihenmatt: Der König steckt hinter seinen eigenen Bauern fest und hat keine Luft zum Atmen.","marks":["a8","c8"],"variation":"Dc8#","wrong":""},
+{"id":"g044","topic":"Taktik","theme":"Grundreihenmatt","title":"Grundreihenmatt","diff":"leicht","fen":"7k/5pp1/8/7B/7R/K7/8/8 w - - 0 1","turn":"w","line":["h5f7"],"explanation":"Lxf7#! Grundreihenmatt: Der König steckt hinter seinen eigenen Bauern fest und hat keine Luft zum Atmen.","marks":["h8","f7"],"variation":"Lxf7#","wrong":"Lf3+? sieht verlockend aus. Der Gegner kann sich mit Kg8 verteidigen — dann ist nichts gewonnen."},
+{"id":"g045","topic":"Taktik","theme":"Grundreihenmatt","title":"Grundreihenmatt","diff":"leicht","fen":"2k5/2p1P2p/8/8/1R6/8/8/3K4 w - - 0 1","turn":"w","line":["e7e8q"],"explanation":"e8=D#! Grundreihenmatt: Der König steckt hinter seinen eigenen Bauern fest und hat keine Luft zum Atmen.","marks":["c8","e8"],"variation":"e8=D#","wrong":"e8=D#? sieht verlockend aus. Der Gegner kann sich mit Kd7 verteidigen — dann ist nichts gewonnen."},
+{"id":"g046","topic":"Taktik","theme":"Grundreihenmatt","title":"Grundreihenmatt","diff":"leicht","fen":"1k6/2p1N1pp/Q5p1/6K1/8/8/8/8 w - - 0 1","turn":"w","line":["e7c6"],"explanation":"Sc6#! Grundreihenmatt: Der König steckt hinter seinen eigenen Bauern fest und hat keine Luft zum Atmen.","marks":["b8","c6"],"variation":"Sc6#","wrong":"Db5+? sieht verlockend aus. Der Gegner kann sich mit Ka7 verteidigen — dann ist nichts gewonnen."},
+{"id":"g047","topic":"Taktik","theme":"Grundreihenmatt","title":"Grundreihenmatt","diff":"leicht","fen":"8/8/8/8/8/3r4/k5PP/7K b - - 0 1","turn":"b","line":["d3d1"],"explanation":"Td1#! Grundreihenmatt: Der König steckt hinter seinen eigenen Bauern fest und hat keine Luft zum Atmen.","marks":["h1","d1"],"variation":"Td1#","wrong":""},
+{"id":"g048","topic":"Taktik","theme":"Ungedeckte Figur","title":"Ungedeckte Figur","diff":"leicht","fen":"8/2k5/8/8/3K4/R4n2/8/8 w - - 0 1","turn":"w","line":["a3f3"],"explanation":"Txf3! Die Springer stand ungedeckt — du gewinnst die Figur ohne Gegenwehr.","marks":["f3"],"variation":"Txf3  Kc6  Tf4  Kd6","wrong":""},
+{"id":"g049","topic":"Taktik","theme":"Ungedeckte Figur","title":"Ungedeckte Figur","diff":"leicht","fen":"4R3/8/6k1/8/7b/6K1/8/8 w - - 0 1","turn":"w","line":["g3h4"],"explanation":"Kxh4! Die Läufer stand ungedeckt — du gewinnst die Figur ohne Gegenwehr.","marks":["h4"],"variation":"Kxh4  Kf5  Te7  Kf6","wrong":""},
+{"id":"g050","topic":"Taktik","theme":"Ungedeckte Figur","title":"Ungedeckte Figur","diff":"leicht","fen":"4K3/8/P3r3/8/6B1/8/6k1/8 w - - 0 1","turn":"w","line":["g4e6"],"explanation":"Lxe6! Die Turm stand ungedeckt — du gewinnst die Figur ohne Gegenwehr.","marks":["e6"],"variation":"Lxe6  Kf3  a7  Ke2","wrong":""},
+{"id":"g051","topic":"Taktik","theme":"Ungedeckte Figur","title":"Ungedeckte Figur","diff":"leicht","fen":"8/8/8/5P2/7N/n3K3/2P3n1/1k6 w - - 0 1","turn":"w","line":["h4g2"],"explanation":"Sxg2! Die Springer stand ungedeckt — du gewinnst die Figur ohne Gegenwehr.","marks":["g2"],"variation":"Sxg2  Sc4+  Kd3  Se5+","wrong":""},
+{"id":"g052","topic":"Taktik","theme":"Ungedeckte Figur","title":"Ungedeckte Figur","diff":"leicht","fen":"5k2/4nb2/1N5P/p7/1N6/1n6/8/6K1 b - - 0 1","turn":"b","line":["a5b4"],"explanation":"axb4! Die Springer stand ungedeckt — du gewinnst die Figur ohne Gegenwehr.","marks":["b4"],"variation":"axb4  Sd7+  Kg8  Kf2","wrong":""},
+{"id":"g053","topic":"Taktik","theme":"Gabel","title":"Springergabel","diff":"leicht","fen":"8/8/3K3n/8/3R2pk/8/8/8 b - - 0 1","turn":"b","line":["h6f5"],"explanation":"Sf5+! Springer greift gleichzeitig König d6 und Turm d4 an — eine Gabel. Der Gegner kann nur eine Figur retten.","marks":["d6","d4","f5"],"variation":"Sf5+  Kd5  Sxd4  Kxd4","wrong":"Sf7+? sieht verlockend aus. Der Gegner kann sich mit Ke6 verteidigen — dann ist nichts gewonnen."},
+{"id":"g054","topic":"Taktik","theme":"Gabel","title":"Springergabel","diff":"leicht","fen":"8/6R1/8/2K5/5n2/4k2p/8/8 b - - 0 1","turn":"b","line":["f4e6"],"explanation":"Se6+! Springer greift gleichzeitig Turm g7 und König c5 an — eine Gabel. Der Gegner kann nur eine Figur retten.","marks":["g7","c5","e6"],"variation":"Se6+  Kd6  Sxg7  Kc5","wrong":"Sd3+? sieht verlockend aus. Der Gegner kann sich mit Kd5 verteidigen — dann ist nichts gewonnen."},
+{"id":"g055","topic":"Taktik","theme":"Gabel","title":"Springergabel","diff":"leicht","fen":"1Q6/K7/8/8/p2n4/7k/8/8 b - - 0 1","turn":"b","line":["d4c6"],"explanation":"Sc6+! Springer greift gleichzeitig Dame b8 und König a7 an — eine Gabel. Der Gegner kann nur eine Figur retten.","marks":["b8","a7","c6"],"variation":"Sc6+  Kb7  Sxb8  Kxb8","wrong":""},
+{"id":"g056","topic":"Taktik","theme":"Gabel","title":"Springergabel","diff":"leicht","fen":"8/8/7P/5r2/8/5N2/4k3/2K5 w - - 0 1","turn":"w","line":["f3d4"],"explanation":"Sd4+! Springer greift gleichzeitig Turm f5 und König e2 an — eine Gabel. Der Gegner kann nur eine Figur retten.","marks":["f5","e2","d4"],"variation":"Sd4+  Ke3  Sxf5+  Kf4","wrong":"Sg1+? sieht verlockend aus. Der Gegner kann sich mit Ke3 verteidigen — dann ist nichts gewonnen."},
+{"id":"g057","topic":"Taktik","theme":"Gabel","title":"Springergabel","diff":"leicht","fen":"8/8/4r3/8/k3N2K/8/5P2/8 w - - 0 1","turn":"w","line":["e4c5"],"explanation":"Sc5+! Springer greift gleichzeitig Turm e6 und König a4 an — eine Gabel. Der Gegner kann nur eine Figur retten.","marks":["e6","a4","c5"],"variation":"Sc5+  Kb5  Sxe6  Kc6","wrong":"Sc3+? sieht verlockend aus. Der Gegner kann sich mit Kb4 verteidigen — dann ist nichts gewonnen."},
+{"id":"g058","topic":"Taktik","theme":"Gabel","title":"Springergabel","diff":"leicht","fen":"8/6k1/8/4p3/1n6/4R3/8/K7 b - - 0 1","turn":"b","line":["b4c2"],"explanation":"Sc2+! Springer greift gleichzeitig Turm e3 und König a1 an — eine Gabel. Der Gegner kann nur eine Figur retten.","marks":["e3","a1","c2"],"variation":"Sc2+  Kb2  Sxe3  Kc3","wrong":""},
+{"id":"g059","topic":"Taktik","theme":"Gabel","title":"Springergabel","diff":"leicht","fen":"8/1P6/8/8/5K2/1k6/8/1q3N2 w - - 0 1","turn":"w","line":["f1d2"],"explanation":"Sd2+! Springer greift gleichzeitig König b3 und Dame b1 an — eine Gabel. Der Gegner kann nur eine Figur retten.","marks":["b3","b1","d2"],"variation":"Sd2+  Kb4  b8=D+  Kc5","wrong":"b8=D+? sieht verlockend aus. Der Gegner kann sich mit Ka2 verteidigen — dann ist nichts gewonnen."},
+{"id":"g060","topic":"Taktik","theme":"Gabel","title":"Springergabel","diff":"leicht","fen":"8/8/8/2P5/7k/2K5/7N/4r3 w - - 0 1","turn":"w","line":["h2f3"],"explanation":"Sf3+! Springer greift gleichzeitig König h4 und Turm e1 an — eine Gabel. Der Gegner kann nur eine Figur retten.","marks":["h4","e1","f3"],"variation":"Sf3+  Kg4  Sxe1  Kf5","wrong":""},
+{"id":"g061","topic":"Taktik","theme":"Gabel","title":"Springergabel","diff":"leicht","fen":"8/8/8/6P1/1K6/2r1N3/1k6/8 w - - 0 1","turn":"w","line":["e3d1"],"explanation":"Sd1+! Springer greift gleichzeitig Turm c3 und König b2 an — eine Gabel. Der Gegner kann nur eine Figur retten.","marks":["c3","b2","d1"],"variation":"Sd1+  Kc2  Sxc3  Kd3","wrong":"Sc4+? sieht verlockend aus. Der Gegner kann sich mit Kc2 verteidigen — dann ist nichts gewonnen."},
+{"id":"g062","topic":"Taktik","theme":"Gabel","title":"Springergabel","diff":"leicht","fen":"2q1N3/8/8/5k2/8/8/4K1P1/8 w - - 0 1","turn":"w","line":["e8d6"],"explanation":"Sd6+! Springer greift gleichzeitig Dame c8 und König f5 an — eine Gabel. Der Gegner kann nur eine Figur retten.","marks":["c8","f5","d6"],"variation":"Sd6+  Kf4  Sxc8  Kg3","wrong":"Sg7+? sieht verlockend aus. Der Gegner kann sich mit Kg6 verteidigen — dann ist nichts gewonnen."},
+{"id":"g063","topic":"Taktik","theme":"Gabel","title":"Springergabel","diff":"leicht","fen":"8/8/8/5p2/6k1/8/1Q3n2/4K3 b - - 0 1","turn":"b","line":["f2d3"],"explanation":"Sd3+! Springer greift gleichzeitig Dame b2 und König e1 an — eine Gabel. Der Gegner kann nur eine Figur retten.","marks":["b2","e1","d3"],"variation":"Sd3+  Ke2  Sxb2  Kd2","wrong":""},
+{"id":"g064","topic":"Taktik","theme":"Gabel","title":"Springergabel","diff":"leicht","fen":"8/8/3p4/8/4k3/2K3n1/8/2R5 b - - 0 1","turn":"b","line":["g3e2"],"explanation":"Se2+! Springer greift gleichzeitig König c3 und Turm c1 an — eine Gabel. Der Gegner kann nur eine Figur retten.","marks":["c3","c1","e2"],"variation":"Se2+  Kc4  d5+  Kb4","wrong":""},
+{"id":"g065","topic":"Taktik","theme":"Gabel","title":"Springergabel","diff":"leicht","fen":"8/1p6/8/1n3R2/8/5K2/2k5/8 b - - 0 1","turn":"b","line":["b5d4"],"explanation":"Sd4+! Springer greift gleichzeitig Turm f5 und König f3 an — eine Gabel. Der Gegner kann nur eine Figur retten.","marks":["f5","f3","d4"],"variation":"Sd4+  Ke4  Sxf5  Kd5","wrong":""},
+{"id":"g066","topic":"Taktik","theme":"Gabel","title":"Springergabel","diff":"leicht","fen":"8/3Q3K/8/3n4/8/8/k6p/8 b - - 0 1","turn":"b","line":["d5f6"],"explanation":"Sf6+! Springer greift gleichzeitig Dame d7 und König h7 an — eine Gabel. Der Gegner kann nur eine Figur retten.","marks":["d7","h7","f6"],"variation":"Sf6+  Kg7  Sxd7  Kf7","wrong":"h1=D+? sieht verlockend aus. Der Gegner kann sich mit Kg6 verteidigen — dann ist nichts gewonnen."},
+{"id":"g067","topic":"Taktik","theme":"Spieß","title":"Spieß","diff":"mittel","fen":"8/8/8/1r2k3/8/8/6R1/3K4 w - - 0 1","turn":"w","line":["g2g5"],"explanation":"Tg5+! Spieß: König e5 muss ausweichen, danach fällt Turm b5 dahinter.","marks":["e5","b5","g5"],"variation":"Tg5+  Kf6  Txb5  Ke7","wrong":"Te2+? sieht verlockend aus. Der Gegner kann sich mit Kd6 verteidigen — dann ist nichts gewonnen."},
+{"id":"g068","topic":"Taktik","theme":"Spieß","title":"Spieß","diff":"mittel","fen":"8/8/5b1r/3K4/5k2/8/8/6Q1 w - - 0 1","turn":"w","line":["g1c1"],"explanation":"Dc1+! Spieß: König f4 muss ausweichen, danach fällt Turm h6 dahinter.","marks":["f4","h6","c1"],"variation":"Dc1+  Kg4  Dxh6  Kf5","wrong":"Df2+? sieht verlockend aus. Der Gegner kann sich mit Kg5 verteidigen — dann ist nichts gewonnen."},
+{"id":"g069","topic":"Taktik","theme":"Spieß","title":"Spieß","diff":"mittel","fen":"3K2R1/8/r7/8/8/8/8/3k4 b - - 0 1","turn":"b","line":["a6a8"],"explanation":"Ta8+! Spieß: König d8 muss ausweichen, danach fällt Turm g8 dahinter.","marks":["d8","g8","a8"],"variation":"Ta8+  Ke7  Txg8  Kd6","wrong":"Td6+? sieht verlockend aus. Der Gegner kann sich mit Ke7 verteidigen — dann ist nichts gewonnen."},
+{"id":"g070","topic":"Taktik","theme":"Spieß","title":"Spieß","diff":"mittel","fen":"4K3/8/8/8/4k3/2b3Q1/2r5/8 w - - 0 1","turn":"w","line":["g3g6"],"explanation":"Dg6+! Spieß: König e4 muss ausweichen, danach fällt Turm c2 dahinter.","marks":["e4","c2","g6"],"variation":"Dg6+  Kd4  Dxc2  Lb4","wrong":""},
+{"id":"g071","topic":"Taktik","theme":"Spieß","title":"Spieß","diff":"mittel","fen":"8/8/1R6/7P/7K/8/6k1/6r1 w - - 0 1","turn":"w","line":["b6g6"],"explanation":"Tg6+! Spieß: König g2 muss ausweichen, danach fällt Turm g1 dahinter.","marks":["g2","g1","g6"],"variation":"Tg6+  Kf2  Txg1  Ke3","wrong":""},
+{"id":"g072","topic":"Taktik","theme":"Spieß","title":"Spieß","diff":"mittel","fen":"6r1/8/8/8/6k1/1n6/Q6K/8 w - - 0 1","turn":"w","line":["a2g2"],"explanation":"Dg2+! Spieß: König g4 muss ausweichen, danach fällt Turm g8 dahinter.","marks":["a4"],"variation":"Da4+  Kf5  Dxb3  Tg6","wrong":"Dg2+? sieht verlockend aus. Der Gegner kann sich mit Kf4 verteidigen — dann ist nichts gewonnen."},
+{"id":"g073","topic":"Taktik","theme":"Spieß","title":"Spieß","diff":"mittel","fen":"8/8/k7/2KR4/8/1r2p3/8/8 b - - 0 1","turn":"b","line":["b3b5"],"explanation":"Tb5+! Spieß: König c5 muss ausweichen, danach fällt Turm d5 dahinter.","marks":["c5","d5","b5"],"variation":"Tb5+  Kd4  Txd5+  Kxe3","wrong":"Tc3+? sieht verlockend aus. Der Gegner kann sich mit Kd4 verteidigen — dann ist nichts gewonnen."},
+{"id":"g074","topic":"Taktik","theme":"Spieß","title":"Spieß","diff":"mittel","fen":"8/7q/8/1b3k2/1K6/8/8/6Q1 w - - 0 1","turn":"w","line":["g1b1"],"explanation":"Db1+! Spieß: König f5 muss ausweichen, danach fällt Dame h7 dahinter.","marks":["f5","h7","b1"],"variation":"Db1+  Ke6  Dxh7  Le8","wrong":"Kxb5? sieht verlockend aus. Der Gegner kann sich mit Db7+ verteidigen — dann ist nichts gewonnen."},
+{"id":"g075","topic":"Taktik","theme":"Fesselung","title":"Fesselung","diff":"mittel","fen":"8/Q1q2k2/B7/8/8/8/K7/8 b - - 0 1","turn":"b","line":["c7a7"],"explanation":"Dxa7! Fesselung: Läufer a6 ist gefesselt, weil dahinter der König steht — Läufer a6 geht verloren.","marks":["a7"],"variation":"Dxa7  Kb3  Dxa6  Kc3","wrong":""},
+{"id":"g076","topic":"Taktik","theme":"Fesselung","title":"Fesselung","diff":"mittel","fen":"8/k3b3/4n3/K4R2/8/8/6P1/8 w - - 0 1","turn":"w","line":["f5f7"],"explanation":"Tf7! Fesselung: Läufer e7 ist gefesselt, weil dahinter der König steht — Läufer e7 geht verloren.","marks":["e7","a7","f7"],"variation":"Tf7  Kb8  Txe7  Sf4","wrong":""},
+{"id":"g077","topic":"Taktik","theme":"Fesselung","title":"Fesselung","diff":"mittel","fen":"5q2/1K2P1R1/5p2/3k4/8/8/4B3/8 b - - 0 1","turn":"b","line":["f8g7"],"explanation":"Dxg7! Fesselung: Bauer e7 ist gefesselt, weil dahinter der König steht — Bauer e7 geht verloren.","marks":["g7"],"variation":"Dxg7  Ka6  Dxe7  Lh5","wrong":"Dxe7+? sieht verlockend aus. Der Gegner schlägt mit Txe7 sofort zurück und es bleibt nichts gewonnen."},
+{"id":"g078","topic":"Taktik","theme":"Umwandlung","title":"Umwandlung","diff":"mittel","fen":"2b5/4P3/8/8/8/8/7K/2k5 w - - 0 1","turn":"w","line":["e7e8q"],"explanation":"e8=D! Der Bauer wandelt sich um — die neue Figur entscheidet die Partie.","marks":["e8"],"variation":"e8=D  Lb7  De3+  Kc2","wrong":"e8=D? sieht verlockend aus. Der Gegner kann sich mit La6 verteidigen — dann ist nichts gewonnen."},
+{"id":"g079","topic":"Taktik","theme":"Umwandlung","title":"Umwandlung","diff":"mittel","fen":"8/2p5/8/4B3/8/8/Pp6/4k1K1 b - - 0 1","turn":"b","line":["b2b1q"],"explanation":"b1=D! Der Bauer wandelt sich um — die neue Figur entscheidet die Partie.","marks":["b1"],"variation":"b1=D  Kg2  De4+  Kh3","wrong":"b1=D? sieht verlockend aus. Der Gegner kann sich mit Lxc7 verteidigen — dann ist nichts gewonnen."},
+{"id":"g080","topic":"Taktik","theme":"Umwandlung","title":"Umwandlung","diff":"mittel","fen":"8/4kr1P/8/1P6/8/7B/8/7K w - - 0 1","turn":"w","line":["h7h8q"],"explanation":"h8=D! Der Bauer wandelt sich um — die neue Figur entscheidet die Partie.","marks":["h8"],"variation":"h8=D  Tf3  Dg7+  Tf7","wrong":"h8=D? sieht verlockend aus. Der Gegner kann sich mit Kd6 verteidigen — dann ist nichts gewonnen."},
+{"id":"g081","topic":"Taktik","theme":"Umwandlung","title":"Umwandlung","diff":"mittel","fen":"6r1/8/3PBB2/3r4/8/1p1RK1k1/6p1/8 b - - 0 1","turn":"b","line":["g2g1q"],"explanation":"g1=D+! Der Bauer wandelt sich um — die neue Figur entscheidet die Partie.","marks":["g1"],"variation":"g1=D+  Ke4+  Txd3  Kxd3","wrong":"Txd3+? sieht verlockend aus. Der Gegner schlägt mit Kxd3 sofort zurück und es bleibt nichts gewonnen."},
+{"id":"g082","topic":"Taktik","theme":"Matt in 2","title":"Matt in zwei Zügen","diff":"schwer","fen":"8/8/8/8/3r4/1P6/5P2/4k2K b - - 0 1","turn":"b","line":["e1f2","h1h2","d4h4"],"explanation":"Kxf2! Das bereitet das Matt vor: Nach Kh2 folgt Th4# — der König entkommt nicht.","marks":["h2","h4"],"variation":"Kxf2  Kh2  Th4#","wrong":""},
+{"id":"g083","topic":"Taktik","theme":"Matt in 2","title":"Matt in zwei Zügen","diff":"schwer","fen":"6k1/4K1pp/8/8/8/8/8/4Q3 w - - 0 1","turn":"w","line":["e1e6","g8h8","e6c8"],"explanation":"De6+! Das bereitet das Matt vor: Nach Kh8 folgt Dc8# — der König entkommt nicht.","marks":["h8","c8"],"variation":"De6+  Kh8  Dc8#","wrong":""},
+{"id":"g084","topic":"Taktik","theme":"Matt in 2","title":"Matt in zwei Zügen","diff":"schwer","fen":"2B4k/7p/7p/8/6R1/2K5/8/8 w - - 0 1","turn":"w","line":["c8e6","h6h5","g4g8"],"explanation":"Le6! Das bereitet das Matt vor: Nach h5 folgt Tg8# — der König entkommt nicht.","marks":["h8","g8"],"variation":"Le6  h5  Tg8#","wrong":""},
+{"id":"g085","topic":"Taktik","theme":"Matt in 2","title":"Matt in zwei Zügen","diff":"schwer","fen":"6k1/1p5p/8/8/8/5R1R/5K2/8 w - - 0 1","turn":"w","line":["h3g3","g8h8","f3f8"],"explanation":"Tg3+! Das bereitet das Matt vor: Nach Kh8 folgt Tf8# — der König entkommt nicht.","marks":["h8","f8"],"variation":"Tg3+  Kh8  Tf8#","wrong":""},
+{"id":"g086","topic":"Taktik","theme":"Matt in 2","title":"Matt in zwei Zügen","diff":"schwer","fen":"8/8/8/kq6/p7/7P/P7/K7 b - - 0 1","turn":"b","line":["a4a3","h3h4","b5f1"],"explanation":"a3! Das bereitet das Matt vor: Nach h4 folgt Df1# — der König entkommt nicht.","marks":["a1","f1"],"variation":"a3  h4  Df1#","wrong":""},
+{"id":"g087","topic":"Taktik","theme":"Matt in 2","title":"Matt in zwei Zügen","diff":"schwer","fen":"8/2q3k1/8/8/4n3/5P2/1P5P/1K6 b - - 0 1","turn":"b","line":["e4d2","b1a1","c7a5"],"explanation":"Sd2+! Das bereitet das Matt vor: Nach Ka1 folgt Da5# — der König entkommt nicht.","marks":["a1","a5"],"variation":"Sd2+  Ka1  Da5#","wrong":""},
+{"id":"g088","topic":"Taktik","theme":"Matt in 2","title":"Matt in zwei Zügen","diff":"schwer","fen":"k7/3K2pp/8/8/3R4/8/8/8 w - - 0 1","turn":"w","line":["d7c7","h7h6","d4a4"],"explanation":"Kc7! Das bereitet das Matt vor: Nach h6 folgt Ta4# — der König entkommt nicht.","marks":["a8","a4"],"variation":"Kc7  h6  Ta4#","wrong":""},
+{"id":"g089","topic":"Taktik","theme":"Matt in 2","title":"Matt in zwei Zügen","diff":"schwer","fen":"5K1k/8/1Q3p1p/7r/8/8/8/8 w - - 0 1","turn":"w","line":["b6f6","h8h7","f6g7"],"explanation":"Dxf6+! Das bereitet das Matt vor: Nach Kh7 folgt Dg7# — der König entkommt nicht.","marks":["h7","g7"],"variation":"Dxf6+  Kh7  Dg7#","wrong":""},
+{"id":"g090","topic":"Taktik","theme":"Fesselung","title":"Fesselung","diff":"schwer","fen":"r1b1k2r/1pp1qppp/p7/2bP4/1n6/2N2N2/PP3PPP/RQB2RK1 w - - 0 1","turn":"w","line":["f1e1"],"explanation":"Te1! Fesselung: Dame e7 ist gefesselt, weil dahinter der König steht — Dame e7 geht verloren.","marks":["e1"],"variation":"Te1  Le6  dxe6  fxe6","wrong":""},
+{"id":"h001","topic":"Taktik","theme":"Ablenkung","title":"Ablenkung","diff":"schwer","fen":"8/2KP4/1n6/k2P4/8/8/7p/1B6 w - - 0 1","turn":"w","line":["b1e4","b6d7","c7d7"],"explanation":"Le4! Die Figur, die das Ziel schützt, wird weggelockt: Nach Sxd7 fehlt sie in der Verteidigung, und Kxd7 nutzt das sofort aus.","marks":["b6","d7"],"variation":"Le4  Sxd7  Kxd7","wrong":"d8=D? sieht verlockend aus. Der Gegner kann sich mit h1=D verteidigen — dann ist nichts gewonnen."},
+{"id":"h002","topic":"Taktik","theme":"Ablenkung","title":"Ablenkung","diff":"schwer","fen":"n7/3kq2R/3Q4/K4b2/8/8/8/8 b - - 0 1","turn":"b","line":["d7d6","h7e7","d6e7"],"explanation":"Kxd6! Die Figur, die das Ziel schützt, wird weggelockt: Nach Txe7 fehlt sie in der Verteidigung, und Kxe7 nutzt das sofort aus.","marks":["h7","e7"],"variation":"Kxd6  Txe7  Kxe7","wrong":""},
+{"id":"h003","topic":"Taktik","theme":"Ablenkung","title":"Ablenkung","diff":"schwer","fen":"6K1/8/8/7R/6N1/7r/k4p2/8 b - - 0 1","turn":"b","line":["f2f1q","h5h3","f1h3"],"explanation":"f1=D! Die Figur, die das Ziel schützt, wird weggelockt: Nach Txh3 fehlt sie in der Verteidigung, und Dxh3 nutzt das sofort aus.","marks":["h5","h3"],"variation":"f1=D  Txh3  Dxh3","wrong":"Txh5? sieht verlockend aus. Der Gegner kann sich mit Sxf2 verteidigen — dann ist nichts gewonnen."},
+{"id":"h004","topic":"Taktik","theme":"Ablenkung","title":"Ablenkung","diff":"schwer","fen":"8/4N3/8/kb6/3b4/Rp3K2/8/8 b - - 0 1","turn":"b","line":["a5b4","a3b3","b4b3"],"explanation":"Kb4! Die Figur, die das Ziel schützt, wird weggelockt: Nach Txb3+ fehlt sie in der Verteidigung, und Kxb3 nutzt das sofort aus.","marks":["a3","b3"],"variation":"Kb4  Txb3+  Kxb3","wrong":""},
+{"id":"h005","topic":"Taktik","theme":"Abzug","title":"Abzug","diff":"schwer","fen":"8/8/6r1/3N4/7k/6b1/1K6/6R1 b - - 0 1","turn":"b","line":["g3e5","b2c2","g6g1"],"explanation":"Le5+! Die ziehende Figur macht die Linie für den Turm frei: Abzugsschach. Der Gegner muss sich um das Schach kümmern, und du gewinnst nebenbei Material.","marks":["b2","e5"],"variation":"Le5+  Kc2  Txg1","wrong":""},
+{"id":"h006","topic":"Taktik","theme":"Abzug","title":"Abzug","diff":"schwer","fen":"3R4/8/1N1K4/1N2b3/8/8/8/1r1k4 w - - 0 1","turn":"w","line":["d6e5"],"explanation":"Kxe5+! Die ziehende Figur macht die Linie für den Turm frei: Abzugsschach. Der Gegner muss sich um das Schach kümmern, und du gewinnst nebenbei Material.","marks":["d1","e5"],"variation":"Kxe5+","wrong":"Kc6+? sieht verlockend aus. Der Gegner kann sich mit Kc1 verteidigen — dann ist nichts gewonnen."},
+{"id":"h007","topic":"Taktik","theme":"Abzug","title":"Abzug","diff":"schwer","fen":"2r2B2/8/3N4/2k5/8/2K5/5P2/8 w - - 0 1","turn":"w","line":["d6c8"],"explanation":"Sxc8+! Die ziehende Figur macht die Linie für den Läufer frei: Abzugsschach. Der Gegner muss sich um das Schach kümmern, und du gewinnst nebenbei Material.","marks":["c5","c8"],"variation":"Sxc8+","wrong":"Se4+? sieht verlockend aus. Der Gegner kann sich mit Kd5+ verteidigen — dann ist nichts gewonnen."},
+{"id":"h008","topic":"Taktik","theme":"Abzug","title":"Abzug","diff":"schwer","fen":"8/6K1/b3R3/3rB3/5r2/8/1B2k1P1/8 w - - 0 1","turn":"w","line":["e5f4"],"explanation":"Lxf4+! Die ziehende Figur macht die Linie für den Turm frei: Abzugsschach. Der Gegner muss sich um das Schach kümmern, und du gewinnst nebenbei Material.","marks":["e2","f4"],"variation":"Lxf4+","wrong":"Txa6? sieht verlockend aus. Der Gegner kann sich mit Tb4 verteidigen — dann ist nichts gewonnen."},
+{"id":"h009","topic":"Taktik","theme":"Abzug","title":"Abzug","diff":"schwer","fen":"8/N7/1K6/8/8/4q3/4kP1R/8 w - - 0 1","turn":"w","line":["f2e3"],"explanation":"fxe3+! Die ziehende Figur macht die Linie für den Turm frei: Abzugsschach. Der Gegner muss sich um das Schach kümmern, und du gewinnst nebenbei Material.","marks":["e2","e3"],"variation":"fxe3+","wrong":""},
+{"id":"h010","topic":"Taktik","theme":"Abzug","title":"Abzug","diff":"schwer","fen":"8/5k2/3R4/8/2pP4/8/1K1br3/8 b - - 0 1","turn":"b","line":["d2b4","b2c1","b4d6"],"explanation":"Lb4+! Die ziehende Figur macht die Linie für den Turm frei: Abzugsschach. Der Gegner muss sich um das Schach kümmern, und du gewinnst nebenbei Material.","marks":["b2","b4"],"variation":"Lb4+  Kc1  Lxd6","wrong":"Lf4+? sieht verlockend aus. Der Gegner kann sich mit Kc3 verteidigen — dann ist nichts gewonnen."},
+{"id":"h011","topic":"Taktik","theme":"Abzug","title":"Abzug","diff":"schwer","fen":"8/8/7k/8/2K5/2n5/2r5/1N6 b - - 0 1","turn":"b","line":["c3b1"],"explanation":"Sxb1+! Die ziehende Figur macht die Linie für den Turm frei: Abzugsschach. Der Gegner muss sich um das Schach kümmern, und du gewinnst nebenbei Material.","marks":["c4","b1"],"variation":"Sxb1+","wrong":"Sb5+? sieht verlockend aus. Der Gegner kann sich mit Kd3 verteidigen — dann ist nichts gewonnen."},
+{"id":"h012","topic":"Taktik","theme":"Doppelschach","title":"Doppelschach","diff":"schwer","fen":"8/8/br6/8/4K3/2k1N2R/7N/8 w - - 0 1","turn":"w","line":["e3d5","c3c4","d5b6"],"explanation":"Sd5+! Zwei Figuren geben gleichzeitig Schach. Man kann nicht beide Schachgebote abwehren – der König muss ziehen, und danach gewinnst du Material.","marks":["c3","d5","h3"],"variation":"Sd5+  Kc4  Sxb6+","wrong":"Sf5+? sieht verlockend aus. Der Gegner kann sich mit Kc4 verteidigen — dann ist nichts gewonnen."},
+{"id":"h013","topic":"Taktik","theme":"Erstickungsmatt","title":"Erstickungsmatt","diff":"mittel","fen":"Q5bk/6pq/3N4/8/8/8/5K2/8 w - - 0 1","turn":"w","line":["d6f7"],"explanation":"Sf7#! Der König ist von seinen eigenen Figuren umstellt und hat kein Fluchtfeld. Nur ein Springer kann hier Schach geben, ohne dass man ihn schlagen oder blockieren kann: Erstickungsmatt.","marks":["h8","f7"],"variation":"Sf7#","wrong":""},
+{"id":"h014","topic":"Taktik","theme":"Erstickungsmatt","title":"Erstickungsmatt","diff":"mittel","fen":"8/8/7q/8/4n3/8/6PQ/k5BK b - - 0 1","turn":"b","line":["e4g3"],"explanation":"Sg3#! Der König ist von seinen eigenen Figuren umstellt und hat kein Fluchtfeld. Nur ein Springer kann hier Schach geben, ohne dass man ihn schlagen oder blockieren kann: Erstickungsmatt.","marks":["h1","g3"],"variation":"Sg3#","wrong":""},
+{"id":"h015","topic":"Taktik","theme":"Erstickungsmatt","title":"Erstickungsmatt","diff":"mittel","fen":"8/4k3/8/3r4/8/n7/RB6/KR6 b - - 0 1","turn":"b","line":["a3c2"],"explanation":"Sc2#! Der König ist von seinen eigenen Figuren umstellt und hat kein Fluchtfeld. Nur ein Springer kann hier Schach geben, ohne dass man ihn schlagen oder blockieren kann: Erstickungsmatt.","marks":["a1","c2"],"variation":"Sc2#","wrong":"Sxb1? sieht verlockend aus. Der Gegner schlägt mit Kxb1 sofort zurück und es bleibt nichts gewonnen."},
+{"id":"h016","topic":"Taktik","theme":"Erstickungsmatt","title":"Erstickungsmatt","diff":"mittel","fen":"kp6/rp1N4/8/8/8/4Q1K1/8/8 w - - 0 1","turn":"w","line":["d7b6"],"explanation":"Sb6#! Der König ist von seinen eigenen Figuren umstellt und hat kein Fluchtfeld. Nur ein Springer kann hier Schach geben, ohne dass man ihn schlagen oder blockieren kann: Erstickungsmatt.","marks":["a8","b6"],"variation":"Sb6#","wrong":""},
+{"id":"h017","topic":"Taktik","theme":"Erstickungsmatt","title":"Erstickungsmatt","diff":"mittel","fen":"6qk/6br/8/2Q5/7N/8/8/1K6 w - - 0 1","turn":"w","line":["h4g6"],"explanation":"Sg6#! Der König ist von seinen eigenen Figuren umstellt und hat kein Fluchtfeld. Nur ein Springer kann hier Schach geben, ohne dass man ihn schlagen oder blockieren kann: Erstickungsmatt.","marks":["h8","g6"],"variation":"Sg6#","wrong":""},
+{"id":"h018","topic":"Taktik","theme":"Erstickungsmatt","title":"Erstickungsmatt","diff":"mittel","fen":"8/8/q7/2n5/7k/8/PB6/KQ6 b - - 0 1","turn":"b","line":["c5b3"],"explanation":"Sb3#! Der König ist von seinen eigenen Figuren umstellt und hat kein Fluchtfeld. Nur ein Springer kann hier Schach geben, ohne dass man ihn schlagen oder blockieren kann: Erstickungsmatt.","marks":["a1","b3"],"variation":"Sb3#","wrong":""},
+{"id":"h019","topic":"Taktik","theme":"Erstickungsmatt","title":"Erstickungsmatt","diff":"mittel","fen":"2k5/8/8/8/1n6/8/BP6/KQ4r1 b - - 0 1","turn":"b","line":["b4c2"],"explanation":"Sc2#! Der König ist von seinen eigenen Figuren umstellt und hat kein Fluchtfeld. Nur ein Springer kann hier Schach geben, ohne dass man ihn schlagen oder blockieren kann: Erstickungsmatt.","marks":["a1","c2"],"variation":"Sc2#","wrong":"Txb1+? sieht verlockend aus. Der Gegner schlägt mit Kxb1 sofort zurück und es bleibt nichts gewonnen."},
+{"id":"h020","topic":"Taktik","theme":"Kombination","title":"Kombination","diff":"mittel","fen":"8/8/3P4/1p4KN/3R4/5b2/1k6/8 w - - 0 1","turn":"w","line":["d6d7","f3d5","d4d5"],"explanation":"d7! Dieser Zug zwingt den Gegner zu Ld5. Danach gewinnt Txd5 Material.","marks":["d7","d5"],"variation":"d7  Ld5  Txd5","wrong":"Td2+? sieht verlockend aus. Der Gegner kann sich mit Kc1 verteidigen — dann ist nichts gewonnen."},
+{"id":"h021","topic":"Taktik","theme":"Kombination","title":"Kombination","diff":"mittel","fen":"8/p7/5KN1/8/8/1b2p1kP/8/8 b - - 0 1","turn":"b","line":["e3e2","h3h4","e2e1q"],"explanation":"e2! Dieser Zug zwingt den Gegner zu h4. Danach gewinnt e1=D Material.","marks":["e2","e1"],"variation":"e2  h4  e1=D","wrong":""},
+{"id":"h022","topic":"Taktik","theme":"Kombination","title":"Kombination","diff":"mittel","fen":"3b4/N5n1/8/8/8/5P2/1n6/2k3K1 b - - 0 1","turn":"b","line":["d8b6","g1g2","b6a7"],"explanation":"Lb6+! Dieser Zug zwingt den Gegner zu Kg2. Danach gewinnt Lxa7 Material.","marks":["b6","a7"],"variation":"Lb6+  Kg2  Lxa7","wrong":""},
+{"id":"h023","topic":"Taktik","theme":"Kombination","title":"Kombination","diff":"mittel","fen":"8/1KN5/6r1/5p2/8/8/8/4k3 b - - 0 1","turn":"b","line":["g6g7","b7c6","g7c7"],"explanation":"Tg7! Dieser Zug zwingt den Gegner zu Kc6. Danach gewinnt Txc7+ Material.","marks":["g7","c7"],"variation":"Tg7  Kc6  Txc7+","wrong":""},
+{"id":"h024","topic":"Taktik","theme":"Kombination","title":"Kombination","diff":"mittel","fen":"8/3B4/8/8/1k2n3/5K2/R3p3/8 w - - 0 1","turn":"w","line":["a2a4","b4c5","a4e4"],"explanation":"Ta4+! Dieser Zug zwingt den Gegner zu Kc5. Danach gewinnt Txe4 Material.","marks":["a4","e4"],"variation":"Ta4+  Kc5  Txe4","wrong":"Txe2? sieht verlockend aus. Der Gegner kann sich mit Sc5 verteidigen — dann ist nichts gewonnen."},
+{"id":"h025","topic":"Taktik","theme":"Kombination","title":"Kombination","diff":"mittel","fen":"4b3/8/3N2p1/8/r7/8/3K4/k7 b - - 0 1","turn":"b","line":["a4d4","d2e3","d4d6"],"explanation":"Td4+! Dieser Zug zwingt den Gegner zu Ke3. Danach gewinnt Txd6 Material.","marks":["d4","d6"],"variation":"Td4+  Ke3  Txd6","wrong":"Ta2+? sieht verlockend aus. Der Gegner kann sich mit Kc3 verteidigen — dann ist nichts gewonnen."},
+{"id":"h026","topic":"Taktik","theme":"Kombination","title":"Kombination","diff":"mittel","fen":"8/6b1/1p6/N7/8/p4K2/1P6/4k3 b - - 0 1","turn":"b","line":["a3b2","a5c4","b2b1q"],"explanation":"axb2! Dieser Zug zwingt den Gegner zu Sc4. Danach gewinnt b1=D Material.","marks":["b2","b1"],"variation":"axb2  Sc4  b1=D","wrong":"bxa5? sieht verlockend aus. Der Gegner kann sich mit bxa3 verteidigen — dann ist nichts gewonnen."},
+{"id":"h027","topic":"Taktik","theme":"Kombination","title":"Kombination","diff":"mittel","fen":"8/8/3p4/4pP2/6K1/1p6/7B/2n2k2 b - - 0 1","turn":"b","line":["b3b2","g4h4","b2b1q"],"explanation":"b2! Dieser Zug zwingt den Gegner zu Kh4. Danach gewinnt b1=D Material.","marks":["b2","b1"],"variation":"b2  Kh4  b1=D","wrong":""},
+{"id":"h028","topic":"Taktik","theme":"Kombination","title":"Kombination","diff":"mittel","fen":"R7/5n2/8/4P3/3P1k2/8/6K1/8 w - - 0 1","turn":"w","line":["a8f8","f4e4","f8f7"],"explanation":"Tf8! Dieser Zug zwingt den Gegner zu Ke4. Danach gewinnt Txf7 Material.","marks":["f8","f7"],"variation":"Tf8  Ke4  Txf7","wrong":""},
+{"id":"h029","topic":"Taktik","theme":"Kombination","title":"Kombination","diff":"mittel","fen":"8/8/4R3/8/6P1/1K5k/n7/7q w - - 0 1","turn":"w","line":["e6h6","h3g4","h6h1"],"explanation":"Th6+! Dieser Zug zwingt den Gegner zu Kxg4. Danach gewinnt Txh1 Material.","marks":["h6","h1"],"variation":"Th6+  Kxg4  Txh1","wrong":"Te3+? sieht verlockend aus. Der Gegner kann sich mit Kxg4 verteidigen — dann ist nichts gewonnen."},
+{"id":"h030","topic":"Taktik","theme":"Kombination","title":"Kombination","diff":"mittel","fen":"1B3k2/8/8/4P2K/8/r7/8/8 w - - 0 1","turn":"w","line":["b8d6","f8f7","d6a3"],"explanation":"Ld6+! Dieser Zug zwingt den Gegner zu Kf7. Danach gewinnt Lxa3 Material.","marks":["d6","a3"],"variation":"Ld6+  Kf7  Lxa3","wrong":""},
+{"id":"h031","topic":"Taktik","theme":"Kombination","title":"Kombination","diff":"mittel","fen":"5N1b/8/8/5N2/6n1/5k2/8/2K3Q1 w - - 0 1","turn":"w","line":["g1g3","f3e4","g3g4"],"explanation":"Dg3+! Dieser Zug zwingt den Gegner zu Ke4. Danach gewinnt Dxg4+ Material.","marks":["g3","g4"],"variation":"Dg3+  Ke4  Dxg4+","wrong":"Dh1+? sieht verlockend aus. Der Gegner kann sich mit Kf4 verteidigen — dann ist nichts gewonnen."},
+{"id":"h032","topic":"Taktik","theme":"Kombination","title":"Kombination","diff":"mittel","fen":"8/8/4p3/2k5/1b6/6p1/8/3K3N b - - 0 1","turn":"b","line":["g3g2","h1f2","g2g1q"],"explanation":"g2! Dieser Zug zwingt den Gegner zu Sf2. Danach gewinnt g1=D+ Material.","marks":["g2","g1"],"variation":"g2  Sf2  g1=D+","wrong":""},
+{"id":"h033","topic":"Taktik","theme":"Kombination","title":"Kombination","diff":"mittel","fen":"4n3/b2K4/8/7Q/6p1/8/5k2/8 b - - 0 1","turn":"b","line":["e8f6","d7c6","f6h5"],"explanation":"Sf6+! Dieser Zug zwingt den Gegner zu Kc6. Danach gewinnt Sxh5 Material.","marks":["f6","h5"],"variation":"Sf6+  Kc6  Sxh5","wrong":""},
+{"id":"h034","topic":"Taktik","theme":"Kombination","title":"Kombination","diff":"mittel","fen":"8/8/4R2p/7K/4k3/8/4P2p/8 b - - 0 1","turn":"b","line":["e4f5","e6f6","f5f6"],"explanation":"Kf5! Dieser Zug zwingt den Gegner zu Tf6+. Danach gewinnt Kxf6 Material.","marks":["f5","f6"],"variation":"Kf5  Tf6+  Kxf6","wrong":""},
+{"id":"h035","topic":"Taktik","theme":"Kombination","title":"Kombination","diff":"mittel","fen":"5n2/5n2/B2K4/8/R7/8/2k5/8 w - - 0 1","turn":"w","line":["d6e7","f7e5","e7f8"],"explanation":"Ke7! Dieser Zug zwingt den Gegner zu Se5. Danach gewinnt Kxf8 Material.","marks":["e7","f8"],"variation":"Ke7  Se5  Kxf8","wrong":""},
+{"id":"h036","topic":"Taktik","theme":"Kombination","title":"Kombination","diff":"mittel","fen":"1K6/8/8/2p4R/3R4/k4bP1/8/8 w - - 0 1","turn":"w","line":["d4d3","a3a4","d3f3"],"explanation":"Td3+! Dieser Zug zwingt den Gegner zu Ka4. Danach gewinnt Txf3 Material.","marks":["d3","f3"],"variation":"Td3+  Ka4  Txf3","wrong":"Txc5? sieht verlockend aus. Der Gegner kann sich mit Le2 verteidigen — dann ist nichts gewonnen."},
+{"id":"h037","topic":"Taktik","theme":"Kombination","title":"Kombination","diff":"schwer","fen":"4R3/k7/7K/8/2n5/1q6/2p5/7R b - - 0 1","turn":"b","line":["b3b6","h6g5","b6b5","g5h4","b5e8"],"explanation":"Db6+! Dieser Zug zwingt den Gegner zu Kg5. Danach gewinnt Db5+ Material – nach einer weiteren Zugfolge.","marks":["b6","e8"],"variation":"Db6+  Kg5  Db5+  Kh4  Dxe8","wrong":"c1=D+? sieht verlockend aus. Der Gegner schlägt mit Txc1 sofort zurück und es bleibt nichts gewonnen."},
+{"id":"h038","topic":"Taktik","theme":"Kombination","title":"Kombination","diff":"schwer","fen":"2R5/4n3/7k/7b/8/2B4K/6P1/8 w - - 0 1","turn":"w","line":["c8h8","h6g6","g2g4","h5g4","h3g4"],"explanation":"Th8+! Dieser Zug zwingt den Gegner zu Kg6. Danach gewinnt g4 Material – nach einer weiteren Zugfolge.","marks":["h8","g4"],"variation":"Th8+  Kg6  g4  Lxg4+  Kxg4","wrong":"Ld2+? sieht verlockend aus. Der Gegner kann sich mit Kg6 verteidigen — dann ist nichts gewonnen."},
+{"id":"h039","topic":"Taktik","theme":"Kussmatt","title":"Kussmatt","diff":"mittel","fen":"8/5q2/8/6r1/3K4/2P5/5k2/8 b - - 0 1","turn":"b","line":["f7d5"],"explanation":"Dd5#! Die Dame steht direkt neben dem König und wird von einer eigenen Figur gedeckt. Der König kann sie nicht schlagen – das nennt man Kussmatt.","marks":["d4","d5"],"variation":"Dd5#","wrong":"Dd7+? sieht verlockend aus. Der Gegner kann sich mit Kc4 verteidigen — dann ist nichts gewonnen."},
+{"id":"h040","topic":"Taktik","theme":"Kussmatt","title":"Kussmatt","diff":"mittel","fen":"5k2/3p1p2/6K1/8/2Q5/8/4P3/8 w - - 0 1","turn":"w","line":["c4f7"],"explanation":"Dxf7#! Die Dame steht direkt neben dem König und wird von einer eigenen Figur gedeckt. Der König kann sie nicht schlagen – das nennt man Kussmatt.","marks":["f8","f7"],"variation":"Dxf7#","wrong":""},
+{"id":"h041","topic":"Taktik","theme":"Kussmatt","title":"Kussmatt","diff":"mittel","fen":"8/8/8/8/8/2qn4/8/5K1k b - - 0 1","turn":"b","line":["c3e1"],"explanation":"De1#! Die Dame steht direkt neben dem König und wird von einer eigenen Figur gedeckt. Der König kann sie nicht schlagen – das nennt man Kussmatt.","marks":["f1","e1"],"variation":"De1#","wrong":""},
+{"id":"h042","topic":"Taktik","theme":"Kussmatt","title":"Kussmatt","diff":"mittel","fen":"5q2/8/8/8/3k4/4r3/K3P2P/1B6 b - - 0 1","turn":"b","line":["f8a3"],"explanation":"Da3#! Die Dame steht direkt neben dem König und wird von einer eigenen Figur gedeckt. Der König kann sie nicht schlagen – das nennt man Kussmatt.","marks":["a2","a3"],"variation":"Da3#","wrong":"Txe2+? sieht verlockend aus. Der Gegner kann sich mit Lc2 verteidigen — dann ist nichts gewonnen."},
+{"id":"h043","topic":"Taktik","theme":"Kussmatt","title":"Kussmatt","diff":"schwer","fen":"8/2k5/8/8/6p1/8/1qP5/5K2 b - - 0 1","turn":"b","line":["b2c2","f1e1","g4g3","e1f1","c2f2"],"explanation":"Dxc2! Die Dame steht direkt neben dem König und wird von einer eigenen Figur gedeckt. Der König kann sie nicht schlagen – das nennt man Kussmatt.","marks":["f1","f2"],"variation":"Dxc2  Ke1  g3  Kf1  Df2#","wrong":"Dc1+? sieht verlockend aus. Der Gegner kann sich mit Kf2 verteidigen — dann ist nichts gewonnen."},
+{"id":"h044","topic":"Taktik","theme":"Kussmatt","title":"Kussmatt","diff":"schwer","fen":"6k1/6p1/6p1/6Q1/7N/1K6/8/8 w - - 0 1","turn":"w","line":["g5g6","g8f8","h4f5","f8g8","g6g7"],"explanation":"Dxg6! Die Dame steht direkt neben dem König und wird von einer eigenen Figur gedeckt. Der König kann sie nicht schlagen – das nennt man Kussmatt.","marks":["g8","g7"],"variation":"Dxg6  Kf8  Sf5  Kg8  Dxg7#","wrong":"Sxg6? sieht verlockend aus. Der Gegner kann sich mit Kf7 verteidigen — dann ist nichts gewonnen."},
+{"id":"h045","topic":"Taktik","theme":"Kussmatt","title":"Kussmatt","diff":"schwer","fen":"6Nk/8/8/8/8/8/Q7/4K3 w - - 0 1","turn":"w","line":["a2g2","h8h7","g8e7","h7h6","g2g6"],"explanation":"Dg2! Die Dame steht direkt neben dem König und wird von einer eigenen Figur gedeckt. Der König kann sie nicht schlagen – das nennt man Kussmatt.","marks":["h6","g6"],"variation":"Dg2  Kh7  Se7  Kh6  Dg6#","wrong":""},
+{"id":"h046","topic":"Taktik","theme":"Kussmatt","title":"Kussmatt","diff":"schwer","fen":"6k1/8/p5p1/8/1Q6/8/8/2K3B1 w - - 0 1","turn":"w","line":["b4e7","g6g5","g1d4","a6a5","e7g7"],"explanation":"De7! Die Dame steht direkt neben dem König und wird von einer eigenen Figur gedeckt. Der König kann sie nicht schlagen – das nennt man Kussmatt.","marks":["g8","g7"],"variation":"De7  g5  Ld4  a5  Dg7#","wrong":"Dc4+? sieht verlockend aus. Der Gegner kann sich mit Kf8 verteidigen — dann ist nichts gewonnen."},
+{"id":"h047","topic":"Taktik","theme":"Kussmatt","title":"Kussmatt","diff":"schwer","fen":"8/k2NQ3/8/5K2/8/8/8/8 w - - 0 1","turn":"w","line":["e7b4","a7a6","b4b6"],"explanation":"Db4! Die Dame steht direkt neben dem König und wird von einer eigenen Figur gedeckt. Der König kann sie nicht schlagen – das nennt man Kussmatt.","marks":["a6","b6"],"variation":"Db4  Ka6  Db6#","wrong":"Da3+? sieht verlockend aus. Der Gegner kann sich mit Kb7 verteidigen — dann ist nichts gewonnen."},
+{"id":"h048","topic":"Taktik","theme":"Leitermatt","title":"Leitermatt","diff":"schwer","fen":"8/8/8/3k3K/r7/8/5p2/3r4 b - - 0 1","turn":"b","line":["d1g1","h5h6","a4h4"],"explanation":"Tg1! Zwei Schwerfiguren auf benachbarten Linien schneiden den König ab, wie die Sprossen einer Leiter: Eine gibt Schach, die andere sperrt die Fluchtfelder.","marks":["h6","h4"],"variation":"Tg1  Kh6  Th4#","wrong":"f1=D? sieht verlockend aus. Der Gegner kann sich mit Kg5 verteidigen — dann ist nichts gewonnen."},
+{"id":"h049","topic":"Taktik","theme":"Leitermatt","title":"Leitermatt","diff":"schwer","fen":"8/8/8/4K3/8/5RR1/8/4k3 w - - 0 1","turn":"w","line":["g3g2","e1d1","f3f1"],"explanation":"Tg2! Zwei Schwerfiguren auf benachbarten Linien schneiden den König ab, wie die Sprossen einer Leiter: Eine gibt Schach, die andere sperrt die Fluchtfelder.","marks":["d1","f1"],"variation":"Tg2  Kd1  Tf1#","wrong":"Tg1+? sieht verlockend aus. Der Gegner kann sich mit Ke2 verteidigen — dann ist nichts gewonnen."},
+{"id":"h050","topic":"Taktik","theme":"Leitermatt","title":"Leitermatt","diff":"schwer","fen":"8/8/8/7k/R7/8/1K6/5R2 w - - 0 1","turn":"w","line":["f1g1","h5h6","a4h4"],"explanation":"Tg1! Zwei Schwerfiguren auf benachbarten Linien schneiden den König ab, wie die Sprossen einer Leiter: Eine gibt Schach, die andere sperrt die Fluchtfelder.","marks":["h6","h4"],"variation":"Tg1  Kh6  Th4#","wrong":""},
+{"id":"h051","topic":"Taktik","theme":"Leitermatt","title":"Leitermatt","diff":"schwer","fen":"8/8/8/3K4/8/4R3/2R1p3/3k4 w - - 0 1","turn":"w","line":["c2e2","d1c1","e3d3","c1b1","d3d1"],"explanation":"Txe2! Zwei Schwerfiguren auf benachbarten Linien schneiden den König ab, wie die Sprossen einer Leiter: Eine gibt Schach, die andere sperrt die Fluchtfelder.","marks":["b1","d1"],"variation":"Txe2  Kc1  Td3  Kb1  Td1#","wrong":"Tc1+? sieht verlockend aus. Der Gegner schlägt mit Kxc1 sofort zurück und es bleibt nichts gewonnen."},
+{"id":"h052","topic":"Taktik","theme":"Leitermatt","title":"Leitermatt","diff":"schwer","fen":"4r3/8/8/8/7K/1r6/8/k7 b - - 0 1","turn":"b","line":["e8g8","h4h5","b3h3"],"explanation":"Tg8! Zwei Schwerfiguren auf benachbarten Linien schneiden den König ab, wie die Sprossen einer Leiter: Eine gibt Schach, die andere sperrt die Fluchtfelder.","marks":["h5","h3"],"variation":"Tg8  Kh5  Th3#","wrong":"Te4+? sieht verlockend aus. Der Gegner kann sich mit Kg5 verteidigen — dann ist nichts gewonnen."},
+{"id":"h053","topic":"Taktik","theme":"Leitermatt","title":"Leitermatt","diff":"schwer","fen":"3K4/8/3pr3/8/8/3k4/6r1/8 b - - 0 1","turn":"b","line":["g2g7","d8c8","e6e8"],"explanation":"Tg7! Zwei Schwerfiguren auf benachbarten Linien schneiden den König ab, wie die Sprossen einer Leiter: Eine gibt Schach, die andere sperrt die Fluchtfelder.","marks":["c8","e8"],"variation":"Tg7  Kc8  Te8#","wrong":""},
+{"id":"h054","topic":"Taktik","theme":"Leitermatt","title":"Leitermatt","diff":"schwer","fen":"8/R7/8/4R3/6K1/8/8/3k4 w - - 0 1","turn":"w","line":["a7a2","d1c1","e5e1"],"explanation":"Ta2! Zwei Schwerfiguren auf benachbarten Linien schneiden den König ab, wie die Sprossen einer Leiter: Eine gibt Schach, die andere sperrt die Fluchtfelder.","marks":["c1","e1"],"variation":"Ta2  Kc1  Te1#","wrong":"Td7+? sieht verlockend aus. Der Gegner kann sich mit Kc2 verteidigen — dann ist nichts gewonnen."},
+{"id":"h055","topic":"Taktik","theme":"Leitermatt","title":"Leitermatt","diff":"schwer","fen":"8/8/6Q1/8/6p1/K6R/8/4k3 w - - 0 1","turn":"w","line":["h3h2","g4g3","g6b1"],"explanation":"Th2! Zwei Schwerfiguren auf benachbarten Linien schneiden den König ab, wie die Sprossen einer Leiter: Eine gibt Schach, die andere sperrt die Fluchtfelder.","marks":["e1","b1"],"variation":"Th2  g3  Db1#","wrong":"Dxg4? sieht verlockend aus. Der Gegner kann sich mit Kf2 verteidigen — dann ist nichts gewonnen."},
+{"id":"h056","topic":"Taktik","theme":"Leitermatt","title":"Leitermatt","diff":"schwer","fen":"8/8/3R4/2R5/8/8/3p4/K6k w - - 0 1","turn":"w","line":["d6d2","h1g1","c5c1"],"explanation":"Txd2! Zwei Schwerfiguren auf benachbarten Linien schneiden den König ab, wie die Sprossen einer Leiter: Eine gibt Schach, die andere sperrt die Fluchtfelder.","marks":["g1","c1"],"variation":"Txd2  Kg1  Tc1#","wrong":""},
+{"id":"h057","topic":"Taktik","theme":"Leitermatt","title":"Leitermatt","diff":"schwer","fen":"8/8/8/8/7k/2K1R3/R7/8 w - - 0 1","turn":"w","line":["a2g2","h4h5","e3h3"],"explanation":"Tg2! Zwei Schwerfiguren auf benachbarten Linien schneiden den König ab, wie die Sprossen einer Leiter: Eine gibt Schach, die andere sperrt die Fluchtfelder.","marks":["h5","h3"],"variation":"Tg2  Kh5  Th3#","wrong":"Th2+? sieht verlockend aus. Der Gegner kann sich mit Kg5 verteidigen — dann ist nichts gewonnen."},
+{"id":"h058","topic":"Taktik","theme":"Matt in 3","title":"Matt in drei Zügen","diff":"schwer","fen":"8/3q4/5b1k/8/8/2N5/4P3/7K b - - 0 1","turn":"b","line":["d7h3","h1g1","f6d4","e2e3","d4e3"],"explanation":"Dh3+! Jeder Zug erzwingt eine Antwort, bis der König keine Luft mehr hat. Das Matt in drei Zügen lässt sich nicht aufhalten.","marks":["g1","e3"],"variation":"Dh3+  Kg1  Ld4+  e3  Lxe3#","wrong":"Lxc3? sieht verlockend aus. Der Gegner kann sich mit Kg2 verteidigen — dann ist nichts gewonnen."},
+{"id":"h059","topic":"Taktik","theme":"Matt in 3","title":"Matt in drei Zügen","diff":"schwer","fen":"7k/6bp/8/2N4K/8/3R4/8/8 w - - 0 1","turn":"w","line":["d3d8","g7f8","d8f8","h8g7","c5e6"],"explanation":"Td8+! Jeder Zug erzwingt eine Antwort, bis der König keine Luft mehr hat. Das Matt in drei Zügen lässt sich nicht aufhalten.","marks":["g7","e6"],"variation":"Td8+  Lf8  Txf8+  Kg7  Se6#","wrong":""},
+{"id":"h060","topic":"Taktik","theme":"Matt in 3","title":"Matt in drei Zügen","diff":"schwer","fen":"k1K5/pp6/8/3R4/8/3N4/8/8 w - - 0 1","turn":"w","line":["c8c7","a7a6","c7b6","a6a5","d5d8"],"explanation":"Kc7! Jeder Zug erzwingt eine Antwort, bis der König keine Luft mehr hat. Das Matt in drei Zügen lässt sich nicht aufhalten.","marks":["a8","d8"],"variation":"Kc7  a6  Kb6  a5  Td8#","wrong":""},
+{"id":"h061","topic":"Taktik","theme":"Matt in 3","title":"Matt in drei Zügen","diff":"schwer","fen":"8/8/8/7q/1n6/8/BB4k1/K7 b - - 0 1","turn":"b","line":["h5d1","a2b1","b4c2","a1a2","d1d5"],"explanation":"Dd1+! Jeder Zug erzwingt eine Antwort, bis der König keine Luft mehr hat. Das Matt in drei Zügen lässt sich nicht aufhalten.","marks":["a2","d5"],"variation":"Dd1+  Lb1  Sc2+  Ka2  Dd5#","wrong":""},
+{"id":"h062","topic":"Taktik","theme":"Matt in 3","title":"Matt in drei Zügen","diff":"schwer","fen":"8/8/2q5/8/k7/8/6pP/6K1 b - - 0 1","turn":"b","line":["c6f3","h2h4","f3f1","g1h2","g2g1q"],"explanation":"Df3! Jeder Zug erzwingt eine Antwort, bis der König keine Luft mehr hat. Das Matt in drei Zügen lässt sich nicht aufhalten.","marks":["h2","g1"],"variation":"Df3  h4  Df1+  Kh2  g1=D#","wrong":""},
+{"id":"h063","topic":"Taktik","theme":"Matt in 3","title":"Matt in drei Zügen","diff":"schwer","fen":"kp6/pb6/N7/4K3/8/1Q6/7P/8 w - - 0 1","turn":"w","line":["a6c7","b8c7","b3g8","b7c8","g8c8"],"explanation":"Sc7+! Jeder Zug erzwingt eine Antwort, bis der König keine Luft mehr hat. Das Matt in drei Zügen lässt sich nicht aufhalten.","marks":["a8","c8"],"variation":"Sc7+  bxc7  Dg8+  Lc8  Dxc8#","wrong":""},
+{"id":"h064","topic":"Taktik","theme":"Matt in 3","title":"Matt in drei Zügen","diff":"schwer","fen":"7k/3P2r1/4N3/8/8/8/7K/5R2 w - - 0 1","turn":"w","line":["d7d8q","h8h7","d8h4","h7g8","f1f8"],"explanation":"d8=D+! Jeder Zug erzwingt eine Antwort, bis der König keine Luft mehr hat. Das Matt in drei Zügen lässt sich nicht aufhalten.","marks":["g8","f8"],"variation":"d8=D+  Kh7  Dh4+  Kg8  Tf8#","wrong":"Sxg7? sieht verlockend aus. Der Gegner schlägt mit Kxg7 sofort zurück und es bleibt nichts gewonnen."},
+{"id":"h065","topic":"Taktik","theme":"Opfer","title":"Opfer","diff":"schwer","fen":"8/2K1n3/8/8/6P1/1p4Q1/8/k1b5 b - - 0 1","turn":"b","line":["c1f4","g3f4","e7d5","c7d6","d5f4"],"explanation":"Lf4+! Du gibst bewusst Material her. Der Gegner muss annehmen oder gerät in Nachteil. Danach gewinnst du mit Sxf4 mehr zurück.","marks":["f4","f4"],"variation":"Lf4+  Dxf4  Sd5+  Kd6  Sxf4","wrong":"Sd5+? sieht verlockend aus. Der Gegner kann sich mit Kc8 verteidigen — dann ist nichts gewonnen."},
+{"id":"h066","topic":"Taktik","theme":"Opfer","title":"Opfer","diff":"schwer","fen":"8/7n/P7/7P/K4k2/N6r/1p6/8 b - - 0 1","turn":"b","line":["h3a3","a4a3","b2b1q"],"explanation":"Txa3+! Du gibst bewusst Material her. Der Gegner muss annehmen oder gerät in Nachteil. Danach gewinnst du mit b1=D mehr zurück.","marks":["a3","b1"],"variation":"Txa3+  Kxa3  b1=D","wrong":""},
+{"id":"h067","topic":"Taktik","theme":"Opfer","title":"Opfer","diff":"schwer","fen":"8/2BPr3/8/1p6/8/1K4Q1/3qk3/7N b - - 0 1","turn":"b","line":["e7e3","g3e3","d2e3"],"explanation":"Te3+! Du gibst bewusst Material her. Der Gegner muss annehmen oder gerät in Nachteil. Danach gewinnst du mit Dxe3+ mehr zurück.","marks":["e3","e3"],"variation":"Te3+  Dxe3+  Dxe3+","wrong":"Dxd7? sieht verlockend aus. Der Gegner kann sich mit Dh2+ verteidigen — dann ist nichts gewonnen."},
+{"id":"h068","topic":"Taktik","theme":"Opfer","title":"Opfer","diff":"schwer","fen":"1N6/3PR3/3q4/7k/8/1K6/8/8 w - - 0 1","turn":"w","line":["b8c6","d6c6","e7e5","h5h6","d7d8q"],"explanation":"Sc6! Du gibst bewusst Material her. Der Gegner muss annehmen oder gerät in Nachteil. Danach gewinnst du mit d8=D mehr zurück.","marks":["c6","d8"],"variation":"Sc6  Dxc6  Te5+  Kh6  d8=D","wrong":"d8=D? sieht verlockend aus. Der Gegner schlägt mit Dxd8 sofort zurück und es bleibt nichts gewonnen."},
+{"id":"h069","topic":"Taktik","theme":"Opfer","title":"Opfer","diff":"schwer","fen":"1R6/B7/8/8/1k6/1r5p/K4p2/8 b - - 0 1","turn":"b","line":["b4a4","b8b3","f2f1q"],"explanation":"Ka4! Du gibst bewusst Material her. Der Gegner muss annehmen oder gerät in Nachteil. Danach gewinnst du mit f1=D mehr zurück.","marks":["a4","f1"],"variation":"Ka4  Txb3  f1=D","wrong":""},
+{"id":"h070","topic":"Taktik","theme":"Opfer","title":"Opfer","diff":"schwer","fen":"5N2/8/8/8/4np2/8/6k1/1bK5 b - - 0 1","turn":"b","line":["f4f3","c1b1","f3f2","b1c2","f2f1q"],"explanation":"f3! Du gibst bewusst Material her. Der Gegner muss annehmen oder gerät in Nachteil. Danach gewinnst du mit f1=D mehr zurück.","marks":["f3","f1"],"variation":"f3  Kxb1  f2  Kc2  f1=D","wrong":""},
+{"id":"h071","topic":"Taktik","theme":"Opfer","title":"Opfer","diff":"schwer","fen":"8/2p4k/2N5/5P2/8/1pnK4/8/8 b - - 0 1","turn":"b","line":["b3b2","d3c3","b2b1q"],"explanation":"b2! Du gibst bewusst Material her. Der Gegner muss annehmen oder gerät in Nachteil. Danach gewinnst du mit b1=D mehr zurück.","marks":["b2","b1"],"variation":"b2  Kxc3  b1=D","wrong":""},
+{"id":"h072","topic":"Taktik","theme":"Opfer","title":"Opfer","diff":"schwer","fen":"5K2/P2k4/6b1/4b3/8/1p6/R7/8 b - - 0 1","turn":"b","line":["b3a2","a7a8q","a2a1q"],"explanation":"bxa2! Du gibst bewusst Material her. Der Gegner muss annehmen oder gerät in Nachteil. Danach gewinnst du mit a1=D mehr zurück.","marks":["a2","a1"],"variation":"bxa2  a8=D  a1=D","wrong":"Ld6+? sieht verlockend aus. Der Gegner kann sich mit Kg8 verteidigen — dann ist nichts gewonnen."}];
+</script>
+<script>
+/* ==================== Training: Karten, Wiederholung, Lernpfad ==================== */
+// Every exercise (tactic, trap, opening line, endgame key move, middlegame
+// tactic) is a "card". Cards are learned in a fixed path (Lernpfad), come back
+// after 1 / 3 / 7 / 14 days (spaced repetition) and are mixed into a daily
+// training of about ten minutes.
+
+const SRS_KEY = 'schach_app_srs_v1';
+const SRS_INTERVALS = [1, 3, 7, 14, 30];   // days until the card is due again after pass #1 .. #5
+const MAX_DUE_PER_SESSION = 7;
+const NEW_PER_SESSION = 3;
+const UNLOCK_RATIO = 0.7;                   // share of a unit that must be seen before the next opens
+
+const TRAIN_TOPICS = ['Taktik', 'Eröffnungen', 'Fallen', 'Endspiele', 'Mittelspiel'];
+const TRAIN_TOPIC_ICONS = { 'Taktik': '🎯', 'Eröffnungen': '📖', 'Fallen': '⚡', 'Endspiele': '♟️', 'Mittelspiel': '⚔️', 'Eigene Fehler': '🔁' };
+
+const OPENING_SIDE = { italian: 'w', ruylopez: 'w', vienna: 'w', qgambit: 'w', london: 'w', english: 'w', reti: 'w',
+                       sicilian: 'b', french: 'b', carokann: 'b', scandi: 'b', kingsindian: 'b' };
+
+// Short memory aids ("Merke") shown after every card and when a card is new.
+const TRAIN_TIPS = {
+  'Matt in 1': 'Prüfe zuerst alle Schachgebote: Wohin kann der König fliehen? Lässt sich das Schach abwehren oder schlagen? Wenn nicht, ist es Matt.',
+  'Matt': 'Prüfe zuerst alle Schachgebote: Wohin kann der König fliehen? Lässt sich das Schach abwehren oder schlagen? Wenn nicht, ist es Matt.',
+  'Grundreihenmatt': 'Eigene Bauern sperren den König ein. Steht er auf der Grundreihe ohne Fluchtfeld, ist ein Turm oder eine Dame dort sofort Matt.',
+  'Matt in 2': 'Suche erst Schachgebote, dann Züge, die Fluchtfelder nehmen. Frag dich: Was bleibt dem Gegner nach der besten Verteidigung?',
+  'Gabel': 'Gabel = ein Angriff, zwei Ziele. Suche ein Feld, von dem deine Figur zwei wertvolle Figuren gleichzeitig angreift. Der Springer mit seinen acht Sprungfeldern kann das besonders gut.',
+  'Doppelangriff': 'Ein Zug, zwei Drohungen: Der Gegner kann nur eine abwehren.',
+  'Spieß': 'Vorn die Wichtige, hinten die Beute: Die wertvollere Figur muss weichen, dann fällt die dahinter.',
+  'Fesselung': 'Wer gefesselt ist, kann sich nicht wehren: Die Figur darf nicht ziehen, weil dahinter etwas Wichtigeres (oder der König) steht.',
+  'Abzug': 'Eine Figur zieht weg und gibt der Figur dahinter den Weg frei. Zwei Drohungen in einem Zug.',
+  'Ungedeckte Figur': 'Vor jedem Zug fragen: „Wer schützt sie?“ Eine ungedeckte Figur ist Beute.',
+  'Umwandlung': 'Ein Bauer kurz vor der Umwandlung ist fast eine Dame wert. Prüfe, ob das Feld frei ist und wer es bewacht.',
+  'Opposition': 'Opposition: Stehen sich die Könige mit einem Feld Abstand gegenüber, muss der ausweichen, der am Zug ist. Wer die Opposition hat, gewinnt.',
+  'König vor den Bauern': 'Im Bauernendspiel gehört der König vor den Bauern, nicht dahinter. So kontrolliert er die Umwandlungsfelder.',
+  'Bauernendspiel': 'Zähle die Tempi und denke an die Opposition: Wer zuerst zieht, ist nicht immer im Vorteil.',
+  'Bauernrennen': 'Zähle die Züge bis zur Umwandlung. Wer zuerst eine Dame hat, gewinnt oft sofort mit Schach.',
+  'Turmendspiel': 'Der Turm schneidet den König Reihe für Reihe ab. Aktive Türme gewinnen, passive verlieren.',
+  'Material gewinnen': 'Vor jedem Zug: Was bedroht der Gegner? Was ist ungedeckt? Suche Schach, Schlagen, Drohung – in dieser Reihenfolge.',
+  'Doppelschach': 'Zwei Figuren geben gleichzeitig Schach: Man kann nur mit dem König ausweichen. Danach gewinnst du Material.',
+  'Ablenkung': 'Wer etwas verteidigt, kann weggelockt werden. Frag: Welche Figur schützt das Ziel – und kann ich sie ablenken?',
+  'Opfer': 'Ein Opfer lohnt sich, wenn danach mehr zurückkommt. Rechne die ganze Zugfolge bis zum Ende, bevor du Material gibst.',
+  'Kombination': 'Eine Kombination beginnt oft mit einem erzwingenden Zug (Schach, Schlagen, Drohung). Der Gegner hat kaum Wahl – so planst du den zweiten Zug.',
+  'Erstickungsmatt': 'Ein König, der von eigenen Figuren umstellt ist, kann von einem Springer erstickt werden. Typisch: Die Dame opfert sich auf der Grundlinie.',
+  'Kussmatt': 'Dame direkt neben dem König, von einer anderen Figur gedeckt: Der König kann sie nicht schlagen.',
+  'Leitermatt': 'Zwei Türme (oder Turm und Dame) auf benachbarten Linien treiben den König wie auf einer Leiter an den Rand.',
+  'Matt in 3': 'Zähle die Fluchtfelder des Königs. Jeder Zug muss Schach geben oder ein Fluchtfeld nehmen, bis nichts mehr bleibt.',
+  'Falle': 'Fallen funktionieren, weil der Gegner den „natürlichen“ Zug spielt. Merk dir die Zugfolge und das Motiv dahinter.',
+  'Eröffnung': 'Zentrum besetzen, Figuren entwickeln, früh rochieren. Wer den Sinn der Züge kennt, vergisst sie nicht.'
+};
+
+/* ---------- date helpers ---------- */
+function _pad2(n) { return String(n).padStart(2, '0'); }
+function dateStr(d) { return d.getFullYear() + '-' + _pad2(d.getMonth() + 1) + '-' + _pad2(d.getDate()); }
+function todayStr() { return dateStr(new Date()); }
+function addDays(str, n) {
+  const p = str.split('-').map(Number);
+  return dateStr(new Date(p[0], p[1] - 1, p[2] + n));
+}
+
+/* ---------- spaced repetition store ---------- */
+function loadSRS() {
+  let d = {};
+  try { d = JSON.parse(localStorage.getItem(SRS_KEY)) || {}; } catch (e) { d = {}; }
+  if (!d.cards) d.cards = {};
+  if (!d.days) d.days = {};
+  if (typeof d.streak !== 'number') d.streak = 0;
+  if (!d.lastDay) d.lastDay = null;
+  return d;
+}
+function saveSRS(d) { try { localStorage.setItem(SRS_KEY, JSON.stringify(d)); } catch (e) { /* ignore */ } }
+
+// passed: first-try success. A pass moves the card to the next interval,
+// a miss sends it back to the start (due again tomorrow).
+function srsRecord(id, passed) {
+  const d = loadSRS();
+  const c = d.cards[id] || { passes: 0, seen: 0, ok: 0, fail: 0 };
+  c.seen++;
+  if (passed) {
+    c.ok++;
+    c.passes = Math.min(5, c.passes + 1);
+    c.due = addDays(todayStr(), SRS_INTERVALS[c.passes - 1]);
+  } else {
+    c.fail++;
+    c.passes = 0;
+    c.due = addDays(todayStr(), 1);
+  }
+  c.last = todayStr();
+  d.cards[id] = c;
+  saveSRS(d);
+  return c;
+}
+function cardStage(c) {
+  if (!c || !c.seen) return 'new';
+  if (c.passes >= 5) return 'master';
+  if (c.passes >= 3) return 'safe';
+  return 'learning';
+}
+function recordTrainDay(count) {
+  const d = loadSRS();
+  const t = todayStr();
+  d.days[t] = (d.days[t] || 0) + count;
+  if (d.lastDay !== t) {
+    d.streak = (d.lastDay === addDays(t, -1)) ? d.streak + 1 : 1;
+    d.lastDay = t;
+  }
+  saveSRS(d);
+}
+function currentStreak() {
+  const d = loadSRS();
+  if (!d.lastDay) return 0;
+  const t = todayStr();
+  return (d.lastDay === t || d.lastDay === addDays(t, -1)) ? d.streak : 0;
+}
+
+/* ---------- card registry ---------- */
+function piecesFromFEN(fen) {
+  const rows = fen.split(' ')[0].split('/');
+  const out = [];
+  for (let r = 0; r < 8; r++) {
+    let c = 0;
+    for (const ch of rows[r]) {
+      if (/\d/.test(ch)) { c += +ch; continue; }
+      out.push({ type: ch.toLowerCase(), color: ch === ch.toUpperCase() ? 'w' : 'b', square: 'abcdefgh'[c] + (8 - r) });
+      c++;
+    }
+  }
+  return out;
+}
+
+let _cardList = null, _cardMap = null, _path = null;
+
+function tipFor(theme) { return TRAIN_TIPS[theme] || TRAIN_TIPS['Material gewinnen']; }
+
+function getCards() {
+  if (_cardList) return _cardList;
+  const list = [];
+  const diffRank = { leicht: 0, mittel: 1, schwer: 2 };
+  // 1) hand-written tactics
+  TACTICS.forEach(t => list.push({
+    id: 't:' + t.id, topic: 'Taktik', theme: t.category, title: t.name, diff: t.difficulty,
+    pieces: t.pieces, turn: t.turn, side: t.turn, line: [t.correctMove], explanation: t.explanation,
+    anyMate: t.category === 'Matt'
+  }));
+  // 2) generated + verified puzzles
+  (typeof PUZZLES !== 'undefined' ? PUZZLES : []).forEach(p => {
+    const mate = ['Matt in 1', 'Grundreihenmatt', 'Matt in 2', 'Matt in 3', 'Erstickungsmatt', 'Kussmatt', 'Leitermatt'].includes(p.theme);
+    list.push({
+      id: 'p:' + p.id, topic: p.topic, theme: p.theme, title: p.title || p.theme, diff: p.diff,
+      pieces: piecesFromFEN(p.fen), turn: p.turn, side: p.turn, line: p.line.slice(), explanation: p.explanation,
+      anyMate: mate, marks: p.marks || [], variation: p.variation || '', wrong: p.wrong || ''
+    });
+  });
+  // 3) opening traps
+  TRAPS.forEach(t => list.push({
+    id: 'f:' + t.id, topic: 'Fallen', theme: 'Falle', title: t.name, diff: 'mittel',
+    setup: t.setup.slice(), side: t.forColor, line: [t.correctMove].concat(t.followUp || []), explanation: t.explanation
+  }));
+  // 4) opening lines (one card per variation)
+  OPENINGS.forEach(o => {
+    const side = OPENING_SIDE[o.id] || 'w';
+    const variants = (o.branches && o.branches.length) ? o.branches : [{ label: '', desc: '', moves: [] }];
+    variants.forEach((b, i) => {
+      const line = o.moves.concat(b.moves);
+      list.push({
+        id: 'o:' + o.id + ':' + i, topic: 'Eröffnungen', theme: 'Eröffnung',
+        title: o.name + (b.label ? ' – ' + b.label : ''), diff: 'mittel',
+        setup: [], side, line, explanation: o.desc + (b.desc ? ' ' + b.desc : '')
+      });
+    });
+  });
+  list.forEach(c => { c.tip = tipFor(c.theme); c._rank = diffRank[c.diff] != null ? diffRank[c.diff] : 1; });
+  _cardList = list;
+  _cardMap = {};
+  list.forEach(c => { _cardMap[c.id] = c; });
+  return list;
+}
+function cardById(id) {
+  getCards();
+  if (id.indexOf('m:') === 0) {
+    const m = loadMistakes().find(x => String(x.timestamp) === id.slice(2));
+    return m ? mistakeToCard(m) : null;
+  }
+  return _cardMap[id] || null;
+}
+
+/* ---------- own mistakes as cards ---------- */
+function buildMistakeGame(m) {
+  const g = m.chess960 ? new ChessGame({ chess960: true, seed: m.posSeed }) : new ChessGame({ chess960: false });
+  (m.historyBeforeMove || []).forEach(mv => g.move({ from: mv.from, to: mv.to, castle: mv.castle, promoteTo: mv.promoteTo }));
+  return g;
+}
+function mistakeToCard(m) {
+  const g = buildMistakeGame(m);
+  const uciStr = sqName(m.betterMove.from.r, m.betterMove.from.c) + sqName(m.betterMove.to.r, m.betterMove.to.c);
+  return { id: 'm:' + m.timestamp, topic: 'Eigene Fehler', theme: 'Material gewinnen', title: 'Fehler aus deiner Partie', diff: 'mittel',
+    mistake: m, side: g.turn, line: [uciStr], explanation: m.explanation || 'Das war der bessere Zug.', tip: TRAIN_TIPS['Material gewinnen'], marks: [], variation: '', wrong: '' };
+}
+function mistakesToday() {
+  const d = loadSRS();
+  return (d.mistakeDay && d.mistakeDay.date === todayStr()) ? d.mistakeDay.count : 0;
+}
+function dueMistakeIds() {
+  const left = Math.max(0, 2 - mistakesToday());
+  if (!left) return [];
+  return loadMistakes().filter(m => !m.mastered && m.betterMove && m.historyBeforeMove)
+    .sort((a, b) => ((a.box || 1) - (b.box || 1)) || (b.timestamp - a.timestamp))
+    .slice(0, left).map(m => 'm:' + m.timestamp);
+}
+function trainUpdateMistake(card, passed) {
+  const list = loadMistakes();
+  const m = list.find(x => 'm:' + x.timestamp === card.id);
+  if (m) {
+    if (passed) { m.box = Math.min(3, (m.box || 1) + 1); m.mastered = m.box >= 3; }
+    else { m.box = 1; m.mastered = false; }
+    saveMistakesList(list);
+  }
+  const d = loadSRS();
+  const today = todayStr();
+  d.mistakeDay = { date: today, count: ((d.mistakeDay && d.mistakeDay.date === today) ? d.mistakeDay.count : 0) + 1 };
+  saveSRS(d);
+  return m;
+}
+
+/* ---------- learning path ---------- */
+function getPath() {
+  if (_path) return _path;
+  const C = getCards();
+  const taken = new Set();
+  const byRank = (a, b) => (a._rank - b._rank) || (a.id < b.id ? -1 : 1);
+  const take = (filter, max) => {
+    const ids = C.filter(c => !taken.has(c.id) && filter(c)).sort(byRank).slice(0, max || 999).map(c => c.id);
+    ids.forEach(id => taken.add(id));
+    return ids;
+  };
+  const op = (...keys) => c => c.topic === 'Eröffnungen' && keys.some(k => c.id.startsWith('o:' + k + ':'));
+  const th = (...names) => c => names.includes(c.theme);
+  const specs = [
+    { icon: '♚', title: 'Matt in einem Zug', ids: take(th('Matt in 1', 'Matt'), 6) },
+    { icon: '🧱', title: 'Grundreihenmatt', ids: take(th('Grundreihenmatt'), 6) },
+    { icon: '📖', title: 'Eröffnung: Italienisch und Spanisch', ids: take(op('italian', 'ruylopez')) },
+    { icon: '🎁', title: 'Ungedeckte Figuren', ids: take(th('Ungedeckte Figur'), 5) },
+    { icon: '🐴', title: 'Gabeln', ids: take(th('Gabel', 'Doppelangriff'), 8) },
+    { icon: '⚡', title: 'Erste Fallen', ids: take(c => c.topic === 'Fallen' && /scholars|legal/.test(c.id)) },
+    { icon: '🍢', title: 'Spieß', ids: take(th('Spieß'), 6) },
+    { icon: '📌', title: 'Fesselung', ids: take(th('Fesselung'), 6) },
+    { icon: '♟️', title: 'Endspiel: König und Bauer', ids: take(c => c.topic === 'Endspiele' && ['Opposition', 'König vor den Bauern', 'Bauernendspiel'].includes(c.theme), 8) },
+    { icon: '📖', title: 'Eröffnung: Sizilianisch, Französisch, Caro-Kann', ids: take(op('sicilian', 'french', 'carokann')) },
+    { icon: '♛', title: 'Matt in zwei Zügen', ids: take(th('Matt in 2'), 8) },
+    { icon: '💥', title: 'Abzug und Doppelschach', ids: take(th('Abzug', 'Doppelschach'), 10) },
+    { icon: '🏁', title: 'Bauernrennen und Umwandlung', ids: take(c => ['Bauernrennen', 'Umwandlung'].includes(c.theme), 8) },
+    { icon: '🎭', title: 'Mattbilder', ids: take(th('Erstickungsmatt', 'Kussmatt', 'Leitermatt'), 10) },
+    { icon: '🧲', title: 'Ablenkung', ids: take(th('Ablenkung'), 8) },
+    { icon: '🎯', title: 'Kombinationen in zwei Zügen', ids: take(c => c.theme === 'Kombination' && c.diff === 'mittel', 10) },
+    { icon: '💎', title: 'Opfer', ids: take(th('Opfer'), 10) },
+    { icon: '⚔️', title: 'Mittelspiel: Material gewinnen', ids: take(c => c.topic === 'Mittelspiel', 12) },
+    { icon: '👑', title: 'Matt in drei Zügen', ids: take(th('Matt in 3'), 8) },
+    { icon: '🧩', title: 'Schwere Kombinationen', ids: take(c => c.theme === 'Kombination', 10) },
+    { icon: '📖', title: 'Weitere Eröffnungen', ids: take(c => c.topic === 'Eröffnungen') },
+    { icon: '⚡', title: 'Weitere Fallen', ids: take(c => c.topic === 'Fallen') },
+    { icon: '🏰', title: 'Weitere Endspiele', ids: take(c => c.topic === 'Endspiele') },
+    { icon: '🎯', title: 'Weitere Taktik', ids: take(c => true) }
+  ];
+  _path = specs.filter(s => s.ids.length).map((s, i) => ({ id: 'u' + (i + 1), icon: s.icon, title: s.title, ids: s.ids }));
+  return _path;
+}
+
+function unitProgress(unit) {
+  const d = loadSRS();
+  let seen = 0, learned = 0, safe = 0, master = 0;
+  unit.ids.forEach(id => {
+    const c = d.cards[id];
+    if (c && c.seen) { seen++; if (c.passes >= 1) learned++; if (c.passes >= 3) safe++; if (c.passes >= 5) master++; }
+  });
+  return { total: unit.ids.length, seen, learned, safe, master };
+}
+function isUnitUnlocked(i) {
+  if (i === 0) return true;
+  const path = getPath();
+  const p = unitProgress(path[i - 1]);
+  return p.total === 0 || (p.seen / p.total) >= UNLOCK_RATIO;
+}
+
+/* ---------- daily plan ---------- */
+function dueCardIds() {
+  const d = loadSRS(), t = todayStr();
+  return Object.keys(d.cards).filter(id => cardById(id) && d.cards[id].seen && d.cards[id].due && d.cards[id].due <= t)
+    .sort((a, b) => (d.cards[a].passes - d.cards[b].passes) || (d.cards[a].due < d.cards[b].due ? -1 : 1));
+}
+function nextNewCardIds(n) {
+  const d = loadSRS();
+  const path = getPath();
+  const out = [];
+  for (let i = 0; i < path.length && out.length < n; i++) {
+    if (!isUnitUnlocked(i)) break;
+    for (const id of path[i].ids) {
+      if (!d.cards[id] || !d.cards[id].seen) { out.push(id); if (out.length >= n) break; }
+    }
+  }
+  return out;
+}
+function planDaily() {
+  const allDue = dueCardIds();
+  const newN = allDue.length >= 12 ? 0 : (allDue.length >= 8 ? 1 : NEW_PER_SESSION);
+  const due = allDue.slice(0, MAX_DUE_PER_SESSION);
+  const fresh = nextNewCardIds(newN);
+  return { due, fresh, dueTotal: allDue.length, mist: dueMistakeIds() };
+}
+function shuffled(a) {
+  const x = a.slice();
+  for (let i = x.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [x[i], x[j]] = [x[j], x[i]]; }
+  return x;
+}
+
+/* ---------- session ---------- */
+function trainElements() {
+  return {
+    bar: document.getElementById('trainBar'), prog: document.getElementById('trainProgress'),
+    text: document.getElementById('trainText'), next: document.getElementById('trainNextBtn'),
+    sol: document.getElementById('trainSolutionBtn')
+  };
+}
+
+function startDailyTraining() {
+  const plan = planDaily();
+  const ids = shuffled(plan.due.concat(plan.mist)).concat(plan.fresh);
+  if (!ids.length) return;
+  startTrainSession('daily', ids, true);
+}
+function startUnitTraining(unitIndex) {
+  const unit = getPath()[unitIndex];
+  if (!unit || !isUnitUnlocked(unitIndex)) return;
+  const d = loadSRS(), t = todayStr();
+  const fresh = unit.ids.filter(id => !d.cards[id] || !d.cards[id].seen).slice(0, 5);
+  const due = unit.ids.filter(id => d.cards[id] && d.cards[id].seen && d.cards[id].due <= t);
+  let ids = shuffled(due).concat(fresh);
+  let record = true;
+  if (!ids.length) { ids = shuffled(unit.ids).slice(0, 8); record = false; }   // free practice: no schedule changes
+  startTrainSession('unit', ids, record);
+}
+function startTrainSession(mode, ids, record) {
+  state.train = {
+    mode, record, queue: ids.map(id => ({ id, retry: false })), pos: 0, results: {}, retried: {},
+    awaitingNext: false, card: null, lineIdx: 0, wrong: 0, hinted: false, guided: false, isNew: false, token: 0
+  };
+  state.trainSummary = null;
+  loadTrainCard();
+}
+
+function trainBoardOnlyUI() {
+  document.querySelector('.board-row').style.display = '';
+  document.getElementById('mainControlsRow').style.display = 'none';
+  document.getElementById('boardExtrasRow').style.display = 'none';
+  document.getElementById('timelineRow').style.display = 'none';
+  document.querySelector('.captured-row').style.display = 'none';
+  document.getElementById('diffRow').style.display = 'none';
+  document.getElementById('diffEloHint').style.display = 'none';
+  document.getElementById('personalityRow').style.display = 'none';
+  document.getElementById('coachRow').style.display = 'none';
+  document.getElementById('coachSuggestionBox').classList.remove('show');
+  document.getElementById('coachEvalBox').classList.remove('show');
+  document.getElementById('trainHome').style.display = 'none';
+  document.querySelector('.history-toggle-row').style.display = 'none';
+  document.getElementById('moveHistoryPanel').style.display = 'none';
+  document.getElementById('titleText').textContent = 'Training';
+  document.getElementById('subtitleText').textContent = 'Karte für Karte lernen – und behalten.';
+  document.querySelectorAll('.tab').forEach(tb => tb.classList.toggle('active', tb.dataset.mode === 'openings'));
+}
+
+function buildCardGame(card) {
+  let g;
+  if (card.mistake) {
+    g = buildMistakeGame(card.mistake);
+  } else if (card.pieces) {
+    g = new ChessGame({ customPieces: card.pieces, turn: card.turn });
+  } else {
+    g = new ChessGame({ chess960: false });
+    (card.setup || []).forEach(u => {
+      const rc = moveStrToRC(u);
+      const f = g.legalMoves(g.turn).find(m => m.from.r === rc.from.r && m.from.c === rc.from.c && m.to.r === rc.to.r && m.to.c === rc.to.c);
+      if (f) g.move({ from: f.from, to: f.to, castle: f.castle, promoteTo: f.promoteTo || 'q' });
+    });
+  }
+  return g;
+}
+
+function loadTrainCard() {
+  const t = state.train;
+  if (!t) return;
+  const entry = t.queue[t.pos];
+  const card = entry && cardById(entry.id);
+  if (!card) { finishTrain(true); return; }
+  const d = loadSRS();
+  t.card = card;
+  t.retry = entry.retry;
+  t.isNew = !entry.retry && !(d.cards[card.id] && d.cards[card.id].seen);
+  t.guided = card.topic === 'Eröffnungen' && t.isNew;    // new opening lines are shown with arrows first
+  t.lineIdx = 0; t.wrong = 0; t.hinted = false; t.awaitingNext = false;
+  t.token++;
+
+  state.mode = 'classic';
+  state.game = buildCardGame(card);
+  state.playerColor = card.side;
+  state.selected = null; state.legalForSelected = [];
+  state.lastMove = null; state.reviewIndex = null; state.aiThinking = false;
+  applyModeUI();
+  trainBoardOnlyUI();
+  render();
+  clearBoardArrows();
+
+  const el = trainElements();
+  el.bar.style.display = 'block';
+  el.next.style.display = 'none';
+  el.sol.style.display = t.guided ? 'none' : 'block';
+  const kind = t.retry ? '🔄 Nochmal' : (t.isNew ? '🆕 Neu' : '🔁 Wiederholung');
+  el.prog.textContent = 'Karte ' + (t.pos + 1) + ' von ' + t.queue.length + ' · ' + kind + ' · ' + TRAIN_TOPIC_ICONS[card.topic] + ' ' + card.topic;
+  const reveals = t.isNew || ['Eröffnungen', 'Fallen'].includes(card.topic);   // the title would spoil a review puzzle
+  document.getElementById('statusBar').textContent = '🎓 Training' + (reveals ? ': ' + card.title : '');
+  setTrainPrompt();
+  trainAdvance();
+}
+
+function setTrainPrompt(extra) {
+  const t = state.train, card = t.card, el = trainElements();
+  const who = card.side === 'w' ? 'Weiß' : 'Schwarz';
+  let html;
+  if (card.topic === 'Eröffnungen') {
+    html = '📖 <strong>' + card.title + '</strong><br>' + (t.guided
+      ? 'Du spielst ' + who + '. Folge dem grünen Pfeil – morgen spielst du die Züge aus dem Kopf.'
+      : 'Du spielst ' + who + '. Spiele die Eröffnung aus dem Kopf.');
+  } else if (card.topic === 'Fallen') {
+    html = '⚡ <strong>' + card.title + '</strong><br>Du spielst ' + who + ' – finde den Zug.';
+  } else {
+    html = '🧩 <strong>' + who + ' ist am Zug</strong> – finde den besten Zug.';
+  }
+  if (t.isNew && card.topic !== 'Eröffnungen') {
+    html += '<br><span style="opacity:0.9;">💡 Neues Thema: <strong>' + card.theme + '</strong><br>' + card.tip + '</span>';
+  }
+  if (extra) html += '<br>' + extra;
+  el.text.innerHTML = html;
+}
+
+// Plays the opponent's scripted moves, then waits for the player.
+async function trainAdvance() {
+  const t = state.train;
+  if (!t) return;
+  const token = t.token;
+  const g = state.game, card = t.card;
+  while (t.lineIdx < card.line.length && g.turn !== card.side) {
+    await delay(500);
+    if (state.train !== t || t.token !== token) return;
+    trainPlayLineMove(card.line[t.lineIdx]);
+    t.lineIdx++;
+    render();
+  }
+  if (state.train !== t || t.token !== token) return;
+  if (t.lineIdx >= card.line.length) { finishTrainCard(); return; }
+  if (t.guided) drawTrainHint();
+}
+
+function trainPlayLineMove(uciStr) {
+  const g = state.game;
+  const rc = moveStrToRC(uciStr);
+  const found = g.legalMoves(g.turn).find(m => m.from.r === rc.from.r && m.from.c === rc.from.c && m.to.r === rc.to.r && m.to.c === rc.to.c);
+  if (!found) return false;
+  const promo = uciStr.length > 4 ? uciStr[4] : (found.promoteTo || 'q');
+  g.move({ from: found.from, to: found.to, castle: found.castle, promoteTo: promo });
+  state.lastMove = { from: found.from, to: found.to };
+  playMoveFeedback(!!found.capture);
+  return true;
+}
+
+function drawTrainHint() {
+  const t = state.train;
+  if (!t || t.awaitingNext || t.lineIdx >= t.card.line.length) return;
+  const rc = moveStrToRC(t.card.line[t.lineIdx]);
+  clearBoardArrows();
+  drawBoardArrow(rc.from, rc.to, 'green');
+}
+
+function trainMoveGivesMate(move) {
+  const g = state.game;
+  const f = g.legalMoves(g.turn).find(m => m.from.r === move.from.r && m.from.c === move.from.c && m.to.r === move.to.r && m.to.c === move.to.c);
+  if (!f) return false;
+  const snap = snapshot(g);
+  g.move({ from: f.from, to: f.to, castle: f.castle, promoteTo: f.promoteTo || 'q' });
+  const mate = g.gameStatus() === 'checkmate';
+  restore(g, snap);
+  return mate;
+}
+
+function attemptTrainMove(move) {
+  const t = state.train;
+  if (!t || t.awaitingNext || state.aiThinking) return;
+  const card = t.card;
+  const expected = moveStrToRC(card.line[t.lineIdx]);
+  let ok = movesMatch(move.from, move.to, expected);
+  let mateShortcut = false;
+  if (!ok && card.anyMate && trainMoveGivesMate(move)) { ok = true; mateShortcut = true; }
+  state.selected = null; state.legalForSelected = [];
+
+  if (!ok) {
+    if (t.guided) {
+      render();
+      drawTrainHint();
+      setTrainPrompt('➡️ Spiele den Zug, auf den der Pfeil zeigt.');
+      return;
+    }
+    t.wrong++;
+    render();
+    clearBoardArrows();
+    drawBoardArrow(move.from, move.to, 'red');
+    setTimeout(() => { if (state.train === t && !t.awaitingNext) clearBoardArrows(); }, 900);
+    if (t.wrong >= 2) {
+      revealTrainSolution(true);
+    } else {
+      setTrainPrompt('❌ Nicht ganz. 💭 ' + card.tip);
+    }
+    return;
+  }
+
+  // correct move: play the player's own move (the real one, even for the mate shortcut)
+  const g = state.game;
+  const f = g.legalMoves(g.turn).find(m => m.from.r === move.from.r && m.from.c === move.from.c && m.to.r === move.to.r && m.to.c === move.to.c);
+  const exp = card.line[t.lineIdx];
+  const promo = move.promoteTo || (exp.length > 4 ? exp[4] : (f.promoteTo || 'q'));
+  g.move({ from: f.from, to: f.to, castle: f.castle, promoteTo: promo });
+  state.lastMove = { from: f.from, to: f.to };
+  playMoveFeedback(!!f.capture);
+  t.lineIdx = mateShortcut ? card.line.length : t.lineIdx + 1;
+  clearBoardArrows();
+  render();
+  trainAdvance();
+}
+
+function revealTrainSolution(auto) {
+  const t = state.train;
+  if (!t || t.awaitingNext) return;
+  t.hinted = true;
+  t.token++;
+  const card = t.card;
+  clearBoardArrows();
+  if (t.lineIdx < card.line.length) {
+    const rc = moveStrToRC(card.line[t.lineIdx]);
+    drawBoardArrow(rc.from, rc.to, 'green');
+  }
+  while (t.lineIdx < card.line.length) {
+    if (!trainPlayLineMove(card.line[t.lineIdx])) break;
+    t.lineIdx++;
+  }
+  render();
+  finishTrainCard();
+}
+
+function finishTrainCard() {
+  const t = state.train;
+  if (!t || t.awaitingNext) return;
+  t.awaitingNext = true;
+  const card = t.card;
+  const passed = !t.hinted && (t.guided || t.wrong === 0);
+  const isMistake = card.id.indexOf('m:') === 0;
+  if (!t.retry) {
+    if (isMistake) { if (t.record) trainUpdateMistake(card, passed); }
+    else if (t.record) srsRecord(card.id, passed);
+    t.results[card.id] = passed;
+  }
+  if (!passed && !t.retry && !t.retried[card.id] && t.mode !== 'test') {
+    t.retried[card.id] = true;
+    t.queue.push({ id: card.id, retry: true });
+  }
+  const el = trainElements();
+  const head = passed ? '✅ Richtig!' : (t.hinted ? '💡 Das war die Lösung:' : '❌ Nicht ganz.');
+  let when = '';
+  if (t.record && !t.retry && !isMistake) {
+    const c = loadSRS().cards[card.id];
+    when = passed
+      ? '<br><span style="opacity:0.8;">📅 Kommt wieder in ' + SRS_INTERVALS[c.passes - 1] + (SRS_INTERVALS[c.passes - 1] === 1 ? ' Tag' : ' Tagen') + (c.passes >= 5 ? ' – 🌟 gemeistert!' : '.') + '</span>'
+      : '<br><span style="opacity:0.8;">📅 Kommt gleich nochmal und morgen wieder.</span>';
+  }
+  let body = head + ' ' + card.explanation;
+  if (card.variation) body += '<br><span style="opacity:0.9;">▶ Verlauf: ' + card.variation + '</span>';
+  if (card.wrong) body += '<br>⚠️ ' + card.wrong;
+  if (card.marks && card.marks.length) body += '<br><span style="opacity:0.8;">🔶 Die markierten Felder zeigen die Idee.</span>';
+  body += '<br><span style="opacity:0.95;">💡 Merke: ' + card.tip + '</span>' + when;
+  if (isMistake) body += '<br><span style="opacity:0.8;">🔁 Aus deiner eigenen Partie.</span>';
+  el.text.innerHTML = body;
+  render();
+  el.next.textContent = (t.pos + 1 >= t.queue.length) ? 'Fertig ✓' : 'Weiter →';
+  el.next.style.display = 'block';
+  el.sol.style.display = 'none';
+  document.getElementById('statusBar').textContent = passed ? '✅ Gelöst' : '📚 Gleich nochmal';
+}
+
+function advanceTrain() {
+  const t = state.train;
+  if (!t || !t.awaitingNext) return;
+  t.pos++;
+  if (t.pos >= t.queue.length) finishTrain(true); else loadTrainCard();
+}
+
+function finishTrain(completed) {
+  const t = state.train;
+  if (!t) return;
+  state.train = null;
+  t.token++;
+  clearBoardArrows();
+  document.getElementById('trainBar').style.display = 'none';
+  document.getElementById('mainControlsRow').style.display = '';
+  document.getElementById('boardExtrasRow').style.display = '';
+  document.getElementById('timelineRow').style.display = '';
+  document.querySelector('.captured-row').style.display = '';
+
+  const answered = Object.keys(t.results);
+  const passedN = answered.filter(id => t.results[id]).length;
+  if (completed && t.record && t.mode !== 'test' && answered.length) recordTrainDay(answered.length);
+  state.trainSummary = (completed && answered.length)
+    ? { mode: t.mode, total: answered.length, passed: passedN, failed: answered.filter(id => !t.results[id]) }
+    : null;
+
+  loadGame();
+  if (state.mode !== 'openings') newGame('openings');
+  state.openingsSection = 'home';
+  state.currentOpeningId = null; state.currentTrapId = null; state.currentEndgameId = null; state.currentTacticId = null;
+  applyModeUI();
+  render();
+  saveGame();
+}
+
+/* ---------- home screen ---------- */
+function topicStats() {
+  const d = loadSRS();
+  const out = {};
+  TRAIN_TOPICS.forEach(k => { out[k] = { total: 0, learned: 0, safe: 0, master: 0 }; });
+  getCards().forEach(c => {
+    const s = out[c.topic]; if (!s) return;
+    s.total++;
+    const e = d.cards[c.id];
+    if (e && e.seen && e.passes >= 1) s.learned++;
+    if (e && e.passes >= 3) s.safe++;
+    if (e && e.passes >= 5) s.master++;
+  });
+  return out;
+}
+
+function barHTML(total, learned, safe, master) {
+  const pct = n => total ? Math.round(n / total * 100) : 0;
+  return '<div class="train-bar"><i class="b1" style="width:' + pct(learned) + '%"></i><i class="b2" style="width:' + pct(safe) + '%"></i><i class="b3" style="width:' + pct(master) + '%"></i></div>';
+}
+
+function renderTrainHome() {
+  const el = document.getElementById('trainHome');
+  if (!el) return;
+  if (state.mode !== 'openings' || state.openingsSection !== 'home' || state.train) { el.style.display = 'none'; return; }
+  el.style.display = 'flex';
+  if (state.trainView === 'cheat') { renderCheatSheet(el); return; }
+  const d = loadSRS();
+  const plan = planDaily();
+  const doneToday = (d.days[todayStr()] || 0) > 0;
+  const streak = currentStreak();
+  let h = '';
+
+  const sum = state.trainSummary;
+  if (sum) {
+    const dueTomorrow = Object.keys(d.cards).filter(id => d.cards[id].due && d.cards[id].due <= addDays(todayStr(), 1)).length;
+    if (sum.mode === 'test') {
+      h += '<div class="train-summary"><strong>📝 Mini-Test: ' + sum.passed + ' von ' + sum.total + ' richtig.</strong><br>' +
+        (sum.passed === sum.total ? 'Alles sicher – weiter so!' : 'Wiederhole die wackeligen Karten im Tagestraining.') + '</div>';
+    } else
+    h += '<div class="train-summary"><strong>🎉 Geschafft!</strong><br>' + sum.passed + ' von ' + sum.total + ' Karten auf Anhieb richtig.' +
+      (sum.failed.length ? '<br>Wackelig: ' + sum.failed.map(id => (cardById(id) || {}).title).filter(Boolean).join(', ') + '. Die kommen morgen wieder.' : '<br>Alles saß – stark!') +
+      '<br><span style="opacity:0.8;">Morgen warten ca. ' + dueTomorrow + ' Wiederholungen.</span></div>';
+  }
+
+  const nMist = plan.mist.length;
+  const nDue = plan.due.length + nMist, nNew = plan.fresh.length;
+  const minutes = Math.max(2, Math.round((nDue + nNew) * 1.1));
+  h += '<div class="train-hero">';
+  h += '<div class="train-streak">' + (streak ? '🔥 ' + streak + (streak === 1 ? ' Tag' : ' Tage') + ' in Folge' : '🔥 Starte heute deine Serie') + (doneToday ? ' · heute schon trainiert ✅' : '') + '</div>';
+  if (nDue + nNew > 0) {
+    h += '<button class="train-go" data-act="daily">▶ ' + (doneToday ? 'Noch eine Runde' : 'Tagestraining starten') + '</button>';
+    h += '<div class="train-sub">' + (nDue ? nDue + (nDue === 1 ? ' Wiederholung' : ' Wiederholungen') + (nMist ? ' (davon ' + nMist + ' eigene' + (nMist === 1 ? 'r Fehler' : ' Fehler') + ')' : '') : '') + (nDue && nNew ? ' · ' : '') + (nNew ? nNew + (nNew === 1 ? ' neue Karte' : ' neue Karten') : '') + ' · ca. ' + minutes + ' Min</div>';
+  } else {
+    h += '<div class="train-go done">🎉 Alles erledigt – bis morgen!</div><div class="train-sub">Es ist nichts mehr fällig. Du kannst im Lernpfad trotzdem üben.</div>';
+  }
+  h += '</div>';
+
+  h += '<div class="train-sec-title">Dein Fortschritt</div>';
+  const ts = topicStats();
+  TRAIN_TOPICS.forEach(k => {
+    const s = ts[k]; if (!s.total) return;
+    h += '<div class="train-topic"><div class="train-topic-head"><span>' + TRAIN_TOPIC_ICONS[k] + ' ' + k + '</span><span>' + s.learned + ' / ' + s.total + ' gelernt' + (s.master ? ' · 🌟 ' + s.master : '') + '</span></div>' + barHTML(s.total, s.learned, s.safe, s.master) + '</div>';
+  });
+  h += '<div class="train-legend">Balken: hell = gelernt, mittel = sicher (3× richtig), voll = gemeistert 🌟 (5× richtig)</div>';
+
+  h += '<div class="train-sec-title">Lernpfad</div>';
+  const pathAll = getPath();
+  let firstLocked = pathAll.findIndex((u, i) => !isUnitUnlocked(i));
+  if (firstLocked < 0) firstLocked = pathAll.length;
+  const visibleUntil = state.trainShowAll ? pathAll.length : Math.min(pathAll.length, firstLocked + 2);
+  pathAll.forEach((u, i) => {
+    if (i >= visibleUntil) return;
+    const p = unitProgress(u);
+    const unlocked = isUnitUnlocked(i);
+    const done = p.total && p.learned >= p.total;
+    h += '<button class="train-row' + (unlocked ? '' : ' locked') + '" data-act="unit" data-i="' + i + '"' + (unlocked ? '' : ' disabled') + '>' +
+      '<span class="train-ico">' + (unlocked ? u.icon : '🔒') + '</span>' +
+      '<span class="train-row-main"><span class="train-row-title">' + (i + 1) + '. ' + u.title + (done ? ' ✅' : '') + '</span>' +
+      barHTML(p.total, p.learned, p.safe, p.master) +
+      '</span><span class="train-row-count">' + p.learned + '/' + p.total + '</span></button>';
+    if (unlocked && p.total && p.seen >= p.total) h += '<button class="train-test" data-act="test" data-i="' + i + '">📝 Mini-Test zu dieser Einheit (5 Fragen)</button>';
+  });
+
+  if (pathAll.length > visibleUntil) h += '<button class="train-more" data-act="more">… ' + (pathAll.length - visibleUntil) + ' weitere Einheiten anzeigen</button>';
+  else if (state.trainShowAll && pathAll.length > firstLocked + 2) h += '<button class="train-more" data-act="less">Weniger anzeigen</button>';
+  h += '<button class="train-more" data-act="cheat">📚 Muster nachschlagen (Spickzettel)</button>';
+  h += '<div class="train-sec-title">Freies Üben</div><div class="train-free">' +
+    '<button class="diff-btn" data-act="free" data-section="lines">📖 Eröffnungen</button>' +
+    '<button class="diff-btn" data-act="free" data-section="traps">⚡ Fallen</button>' +
+    '<button class="diff-btn" data-act="free" data-section="endgames">♟️ Endspiele</button>' +
+    '<button class="diff-btn" data-act="free" data-section="tactics">🎯 Taktik</button></div>';
+  h += '<button class="train-reset" data-act="reset">Lernfortschritt zurücksetzen</button>';
+
+  el.innerHTML = h;
+  el.querySelectorAll('[data-act]').forEach(b => b.addEventListener('click', () => {
+    const act = b.dataset.act;
+    if (act === 'daily') startDailyTraining();
+    else if (act === 'unit') startUnitTraining(+b.dataset.i);
+    else if (act === 'test') startMiniTest(+b.dataset.i);
+    else if (act === 'cheat') { state.trainView = 'cheat'; renderTrainHome(); }
+    else if (act === 'more') { state.trainShowAll = true; renderTrainHome(); }
+    else if (act === 'less') { state.trainShowAll = false; renderTrainHome(); }
+    else if (act === 'free') {
+      state.trainSummary = null;
+      state.openingsSection = b.dataset.section;
+      applyModeUI(); saveGame();
+    } else if (act === 'reset') {
+      if (confirm('Wirklich den gesamten Lernfortschritt (Karten, Serie) löschen?')) {
+        try { localStorage.removeItem(SRS_KEY); } catch (e) { /* ignore */ }
+        state.trainSummary = null;
+        renderTrainHome();
+      }
+    }
+  }));
+}
+
+/* ---------- mini test ---------- */
+function startMiniTest(unitIndex) {
+  const path = getPath();
+  const unit = path[unitIndex];
+  if (!unit) return;
+  const d = loadSRS();
+  let pool = unit.ids.filter(id => d.cards[id] && d.cards[id].seen);
+  for (let i = unitIndex - 1; i >= 0 && pool.length < 5; i--) {
+    pool = pool.concat(path[i].ids.filter(id => d.cards[id] && d.cards[id].seen));
+  }
+  const ids = shuffled(pool).slice(0, 5);
+  if (!ids.length) return;
+  startTrainSession('test', ids, false);   // practice only: no schedule changes
+}
+
+/* ---------- cheat sheet ---------- */
+const CHEAT_ORDER = ['Matt in 1', 'Grundreihenmatt', 'Matt in 2', 'Matt in 3', 'Gabel', 'Spieß', 'Fesselung', 'Abzug', 'Doppelschach',
+  'Ablenkung', 'Opfer', 'Kombination', 'Erstickungsmatt', 'Kussmatt', 'Leitermatt', 'Ungedeckte Figur', 'Umwandlung',
+  'Opposition', 'König vor den Bauern', 'Bauernendspiel', 'Bauernrennen', 'Material gewinnen'];
+const CHEAT_TITLES = { 'Matt in 1': 'Matt in einem Zug', 'Matt in 2': 'Matt in zwei Zügen', 'Matt in 3': 'Matt in drei Zügen', 'Gabel': 'Gabel', 'Material gewinnen': 'Material gewinnen (Mittelspiel)' };
+
+function miniBoardHTML(fen, uciMove, marks) {
+  const pcs = piecesFromFEN(fen);
+  const at = {};
+  pcs.forEach(p => { at[p.square] = p; });
+  const from = uciMove ? uciMove.slice(0, 2) : '', to = uciMove ? uciMove.slice(2, 4) : '';
+  const mk = new Set(marks || []);
+  let h = '<div class="mini-board">';
+  for (let r = 8; r >= 1; r--) {
+    for (let c = 0; c < 8; c++) {
+      const sq = 'abcdefgh'[c] + r;
+      const dark = (c + r) % 2 === 0;
+      const p = at[sq];
+      let cls = 'ms ' + (dark ? 'd' : 'l');
+      if (sq === from) cls += ' mf';
+      if (sq === to) cls += ' mt';
+      if (mk.has(sq)) cls += ' mm';
+      h += '<span class="' + cls + (p ? (p.color === 'w' ? ' pw' : ' pb') : '') + '">' + (p ? PIECE_CHARS.b[p.type] : '') + '</span>';
+    }
+  }
+  return h + '</div>';
+}
+
+function renderCheatSheet(el) {
+  const C = getCards();
+  let h = '<button class="train-more" data-act="back">← Zurück zum Training</button>';
+  h += '<div class="train-sec-title">📚 Muster-Spickzettel</div><div class="train-legend">Tippe ein Thema an: Merksatz, Beispielstellung und Lösung. Gelb = Start und Ziel des Zuges, rosa = die Idee.</div>';
+  const used = new Set();
+  CHEAT_ORDER.forEach(theme => {
+    const ex = C.filter(c => c.theme === theme && c.pieces).sort((a, b) => (a._rank - b._rank) || (a.id < b.id ? -1 : 1))[0];
+    if (!ex) return;
+    used.add(theme);
+    const fen = fenFromCard(ex);
+    h += '<details class="cheat"><summary>' + (CHEAT_TITLES[theme] || theme) + '</summary><div class="cheat-body">' +
+      '<div class="cheat-tip">💡 ' + tipFor(theme) + '</div>' +
+      miniBoardHTML(fen, ex.line[0], ex.marks) +
+      '<div class="cheat-sol">' + (ex.side === 'w' ? 'Weiß' : 'Schwarz') + ' am Zug. ' + (ex.variation ? 'Lösung: ' + ex.variation : ex.explanation) + '</div></div></details>';
+  });
+  h += '<details class="cheat"><summary>Eröffnungen allgemein</summary><div class="cheat-body"><div class="cheat-tip">💡 ' + tipFor('Eröffnung') + '</div></div></details>';
+  h += '<details class="cheat"><summary>Fallen</summary><div class="cheat-body"><div class="cheat-tip">💡 ' + tipFor('Falle') + '</div></div></details>';
+  el.innerHTML = h;
+  el.querySelectorAll('[data-act="back"]').forEach(b => b.addEventListener('click', () => { state.trainView = null; renderTrainHome(); }));
+}
+
+// FEN placement of a puzzle card (custom pieces) for the mini board
+function fenFromCard(card) {
+  const grid = Array.from({ length: 8 }, () => Array(8).fill(''));
+  card.pieces.forEach(p => {
+    const c = 'abcdefgh'.indexOf(p.square[0]), r = 8 - Number(p.square[1]);
+    grid[r][c] = p.color === 'w' ? p.type.toUpperCase() : p.type;
+  });
+  return grid.map(row => { let s = '', e = 0; row.forEach(x => { if (!x) e++; else { if (e) { s += e; e = 0; } s += x; } }); return s + (e || ''); }).join('/') + ' w - - 0 1';
+}
+</script>
+<script>
 const PIECE_CHARS = {
   w: {k:'♔', q:'♕', r:'♖', b:'♗', n:'♘', p:'♙'},
   b: {k:'♚', q:'♛', r:'♜', b:'♝', n:'♞', p:'♟'}
@@ -1166,21 +2214,107 @@ const STOCKFISH_CANDIDATES = [
   'https://unpkg.com/stockfish@11.0.0/src/'
 ];
 const STOCKFISH_LOAD_TIMEOUT_MS = 8000;
-// Six strength tiers. "elo" is only a rough estimate used for the player's
-// own Elo rating (not an official rating). blunderChance = probability that
-// the AI plays a completely random legal move instead of its engine move,
-// which is what makes the lowest tiers genuinely beatable for beginners
-// (Stockfish's own Skill Level 0 is still far too strong for them).
-const DIFF_ORDER = ['novice', 'beginner', 'intermediate', 'strong', 'expert', 'master'];
-const STOCKFISH_DIFF_SETTINGS = {
-  novice:       { skill: 0,  movetime: 40,   blunderChance: 0.50, elo: 400 },
-  beginner:     { skill: 0,  movetime: 80,   blunderChance: 0.28, elo: 700 },
-  intermediate: { skill: 4,  movetime: 250,  blunderChance: 0.07, elo: 1100 },
-  strong:       { skill: 9,  movetime: 500,  blunderChance: 0,    elo: 1500 },
-  expert:       { skill: 15, movetime: 900,  blunderChance: 0,    elo: 1900 },
-  master:       { skill: 20, movetime: 1400, blunderChance: 0,    elo: 2300 }
-};
-const DIFF_LABELS = { novice: '🟣 Anfänger', beginner: '🟢 Einsteiger', intermediate: '🟡 Fortgeschr.', strong: '🟠 Stark', expert: '🔴 Experte', master: '⚫ Meister' };
+// ---- Strength scale ------------------------------------------------------
+// One continuous scale "p" (0 = random mover, higher = stronger), measured by
+// letting configurations play each other. Between the nodes below, the
+// settings are interpolated, so the AI can be tuned in small steps.
+// blunder = probability of playing a completely random legal move instead of
+// the engine move (this is what makes the low levels beatable at all:
+// Stockfish's own Skill Level 0 is still far too strong for beginners).
+const STRENGTH_NODES = [
+  { p: 0,    skill: 0,  movetime: 40,   blunder: 1.00 },
+  { p: 104,  skill: 0,  movetime: 60,   blunder: 0.90 },
+  { p: 315,  skill: 0,  movetime: 60,   blunder: 0.75 },
+  { p: 506,  skill: 0,  movetime: 60,   blunder: 0.60 },
+  { p: 786,  skill: 0,  movetime: 60,   blunder: 0.45 },
+  { p: 977,  skill: 0,  movetime: 60,   blunder: 0.30 },
+  { p: 1351, skill: 0,  movetime: 60,   blunder: 0.15 },
+  { p: 1768, skill: 0,  movetime: 60,   blunder: 0 },
+  { p: 2069, skill: 3,  movetime: 150,  blunder: 0 },
+  { p: 2550, skill: 6,  movetime: 300,  blunder: 0 },
+  { p: 2900, skill: 9,  movetime: 500,  blunder: 0 },
+  { p: 3250, skill: 13, movetime: 700,  blunder: 0 },
+  { p: 3550, skill: 17, movetime: 1000, blunder: 0 },
+  { p: 3800, skill: 20, movetime: 1400, blunder: 0 }
+];
+const P_MIN = 150;
+const P_MAX = STRENGTH_NODES[STRENGTH_NODES.length - 1].p;
+
+function settingsForP(p) {
+  p = Math.max(0, Math.min(P_MAX, p));
+  let i = 1;
+  while (i < STRENGTH_NODES.length - 1 && STRENGTH_NODES[i].p < p) i++;
+  const a = STRENGTH_NODES[i - 1], b = STRENGTH_NODES[i];
+  const t = b.p === a.p ? 0 : (p - a.p) / (b.p - a.p);
+  return {
+    skill: Math.round(a.skill + (b.skill - a.skill) * t),
+    movetime: Math.round(a.movetime + (b.movetime - a.movetime) * t),
+    blunderChance: Math.max(0, Math.round((a.blunder + (b.blunder - a.blunder) * t) * 100) / 100)
+  };
+}
+// Rough human-scale rating for display and the player's own Elo (an estimate,
+// not an official rating).
+function eloForP(p) { return Math.round((200 + 0.62 * p) / 10) * 10; }
+
+// Six fixed tiers sit at points on that scale; "auto" follows the player.
+const DIFF_ORDER = ['auto', 'novice', 'beginner', 'intermediate', 'strong', 'expert', 'master'];
+// Upper nodes (above ~2000) are estimates: each step won 16-0 in test matches,
+// so only a lower bound for the gaps could be measured.
+const TIER_P = { novice: 230, beginner: 600, intermediate: 1000, strong: 1500, expert: 2400, master: 3800 };
+const STOCKFISH_DIFF_SETTINGS = {};
+for (const k of Object.keys(TIER_P)) {
+  STOCKFISH_DIFF_SETTINGS[k] = { ...settingsForP(TIER_P[k]), elo: eloForP(TIER_P[k]), p: TIER_P[k] };
+}
+
+// "Automatisch": the opponent's level follows the player's results per mode.
+const AUTO_KEY = 'schach_app_auto_v1';
+const AUTO_START_P = 250;
+function loadAuto() {
+  let data = {};
+  try { data = JSON.parse(localStorage.getItem(AUTO_KEY)) || {}; } catch (e) { data = {}; }
+  for (const m of ['classic', '960', 'blitz']) {
+    const e = data[m];
+    if (!e || typeof e.p !== 'number') data[m] = { p: AUTO_START_P, games: 0 };
+  }
+  return data;
+}
+function saveAuto(data) {
+  try { localStorage.setItem(AUTO_KEY, JSON.stringify(data)); } catch (e) { /* ignore */ }
+}
+function autoP(mode) {
+  const e = loadAuto()[mode];
+  return e ? e.p : AUTO_START_P;
+}
+// Win: opponent gets stronger; loss: weaker; draw: unchanged. Bigger steps in
+// the first games so the level is found quickly.
+function updateAuto(mode, outcome) {
+  if (!['classic', '960', 'blitz'].includes(mode)) return null;
+  const data = loadAuto();
+  const e = data[mode];
+  const step = e.games < 6 ? 220 : 130;
+  const dir = outcome === 'win' ? 1 : outcome === 'loss' ? -1 : 0;
+  const before = e.p;
+  e.p = Math.max(P_MIN, Math.min(P_MAX, e.p + dir * step));
+  e.games += 1;
+  saveAuto(data);
+  return { before, after: e.p };
+}
+function getDiffSettings(difficulty, mode) {
+  if (difficulty === 'auto') {
+    const p = autoP(mode || state.mode);
+    return { ...settingsForP(p), elo: eloForP(p), p };
+  }
+  return STOCKFISH_DIFF_SETTINGS[difficulty] || STOCKFISH_DIFF_SETTINGS.intermediate;
+}
+// Nearest fixed tier (used by the built-in fallback AI, which only knows tiers).
+function nearestTier(difficulty) {
+  if (difficulty !== 'auto') return difficulty;
+  const p = autoP(state.mode);
+  let best = 'novice', bd = Infinity;
+  for (const k of Object.keys(TIER_P)) { const d = Math.abs(TIER_P[k] - p); if (d < bd) { bd = d; best = k; } }
+  return best;
+}
+const DIFF_LABELS = { auto: '🎯 Automatisch', novice: '🟣 Anfänger', beginner: '🟢 Einsteiger', intermediate: '🟡 Fortgeschr.', strong: '🟠 Stark', expert: '🔴 Experte', master: '⚫ Meister' };
 
 function loadScriptTag(url) {
   return new Promise((resolve, reject) => {
@@ -1744,7 +2878,7 @@ function renderGameReport() {
 }
 
 async function getAIMove(game, difficulty, overrides) {
-  if (stockfishBroken) return chooseAIMove(game, difficulty);
+  if (stockfishBroken) return chooseAIMove(game, nearestTier(difficulty));
 
   const usePersonality = isCoachEligibleMode(state.mode) && state.personality !== 'balanced';
 
@@ -1754,7 +2888,7 @@ async function getAIMove(game, difficulty, overrides) {
       stockfishEngine = await initStockfishWithFallback();
     }
     setEngineNotice(null);
-    const baseSettings = STOCKFISH_DIFF_SETTINGS[difficulty] || STOCKFISH_DIFF_SETTINGS.intermediate;
+    const baseSettings = getDiffSettings(difficulty, state.mode);
     const settings = overrides ? { ...baseSettings, ...overrides } : baseSettings;
     if (settings.blunderChance && Math.random() < settings.blunderChance) {
       const all = game.legalMoves(game.turn);
@@ -1774,7 +2908,7 @@ async function getAIMove(game, difficulty, overrides) {
     console.warn('Stockfish nicht verfügbar, nutze eingebaute KI als Ersatz.', e);
     stockfishBroken = true;
     setEngineNotice('ℹ️ Starke KI konnte nicht geladen werden — nutze eingebaute KI.');
-    return chooseAIMove(game, difficulty);
+    return chooseAIMove(game, nearestTier(difficulty));
   }
 }
 
@@ -2006,7 +3140,7 @@ const TACTIC_DIFF_ORDER = ['leicht', 'mittel', 'schwer'];
 
 let state = {
   mode: 'classic',
-  difficulty: 'intermediate',
+  difficulty: 'auto',
   playerColor: 'w',
   game: null,
   selected: null,
@@ -2029,7 +3163,9 @@ let state = {
   openingChosenBranchLabel: null,
   openingBranchChoicePending: false,
   showOpeningHelp: true,
-  openingsSection: 'lines',
+  openingsSection: 'home',
+  train: null,
+  trainSummary: null,
   currentTrapId: null,
   trapSolved: false,
   trapStepIndex: 0,
@@ -2158,8 +3294,10 @@ function clearBoardArrows() {
 function drawBoardArrow(fromRC, toRC, colorName) {
   const svg = document.getElementById('boardArrows');
   const ns = 'http://www.w3.org/2000/svg';
-  const cx = c => (c + 0.5) * 12.5;
-  const cy = r => (r + 0.5) * 12.5;
+  // the board is drawn upside down when Black is at the bottom
+  const flip = state.playerColor === 'b';
+  const cx = c => ((flip ? 7 - c : c) + 0.5) * 12.5;
+  const cy = r => ((flip ? 7 - r : r) + 0.5) * 12.5;
   const line = document.createElementNS(ns, 'line');
   line.setAttribute('x1', cx(fromRC.c));
   line.setAttribute('y1', cy(fromRC.r));
@@ -2438,6 +3576,7 @@ function recordResult(outcome) {
   bucket[state.difficulty][key]++;
   saveStats(stats);
   const elo = updateElo(state.mode, state.difficulty, outcome);
+  if (state.difficulty === 'auto') updateAuto(state.mode, outcome);
   const eloEl = document.getElementById('resultEloLine');
   if (eloEl) {
     eloEl.textContent = elo
@@ -2470,7 +3609,7 @@ function saveElo(data) {
 
 function updateElo(mode, difficulty, outcome) {
   if (!['classic', '960', 'blitz'].includes(mode)) return null;
-  const opp = (STOCKFISH_DIFF_SETTINGS[difficulty] || STOCKFISH_DIFF_SETTINGS.intermediate).elo;
+  const opp = getDiffSettings(difficulty, mode).elo;
   const data = loadElo();
   const e = data[mode];
   const score = outcome === 'win' ? 1 : outcome === 'draw' ? 0.5 : 0;
@@ -2488,10 +3627,10 @@ function updateElo(mode, difficulty, outcome) {
 function updateDiffEloHint() {
   const el = document.getElementById('diffEloHint');
   if (!el) return;
-  const d = STOCKFISH_DIFF_SETTINGS[state.difficulty];
+  const d = getDiffSettings(state.difficulty, state.mode);
   if (!d || !isCoachEligibleMode(state.mode)) { el.textContent = ''; return; }
   const mine = loadElo()[state.mode];
-  el.textContent = 'Gegner ca. ' + d.elo + ' Elo · Deine Wertung: ' + (mine ? mine.rating : ELO_START);
+  el.textContent = (state.difficulty === 'auto' ? 'Gegner passt sich dir an (aktuell ca. ' : 'Gegner ca. ') + d.elo + ' Elo' + (state.difficulty === 'auto' ? ')' : '') + ' · Deine Wertung: ' + (mine ? mine.rating : ELO_START);
 }
 
 /* ==================== Progress history (trend over multiple games) ==================== */
@@ -2619,7 +3758,7 @@ let lastClockTickTime = null;
 // and its strength dips a little when it's genuinely in time trouble —
 // mimicking how a human blitz player actually behaves under pressure.
 function computeBlitzOverrides(game, difficulty, remainingClockSeconds) {
-  const base = STOCKFISH_DIFF_SETTINGS[difficulty] || STOCKFISH_DIFF_SETTINGS.intermediate;
+  const base = getDiffSettings(difficulty, state.mode);
   const remainingMs = Math.max(0, remainingClockSeconds) * 1000;
   // Hard safety cap regardless of "humanlike": never spend more than ~8% of
   // the remaining clock on a single move, so the AI can't flag from thinking.
@@ -3434,7 +4573,7 @@ function applyModeUI() {
 
   const isOpeningsMode = state.mode === 'openings';
   const section = state.openingsSection;
-  document.getElementById('openingsSubNav').style.display = isOpeningsMode ? 'flex' : 'none';
+  document.getElementById('openingsSubNav').style.display = (isOpeningsMode && section !== 'home') ? 'flex' : 'none';
   document.querySelectorAll('#openingsSubNav .diff-btn').forEach(b => b.classList.toggle('active', b.dataset.section === section));
 
   const inLine = isOpeningsMode && section === 'lines' && state.currentOpeningId;
@@ -3442,6 +4581,7 @@ function applyModeUI() {
   const inEndgame = isOpeningsMode && section === 'endgames' && state.currentEndgameId;
   const inTactic = isOpeningsMode && section === 'tactics' && state.currentTacticId;
   const showingBoard = inLine || inTrap || inEndgame || inTactic;
+  const atHome = isOpeningsMode && section === 'home';
 
   document.getElementById('openingSelect').style.display = (isOpeningsMode && section === 'lines' && !inLine) ? 'flex' : 'none';
   document.getElementById('trapSelect').style.display = (isOpeningsMode && section === 'traps' && !inTrap) ? 'flex' : 'none';
@@ -3474,6 +4614,8 @@ function applyModeUI() {
   const historyToggleRow = document.querySelector('.history-toggle-row');
   const boardExtrasRow = document.getElementById('boardExtrasRow');
   const showingSelector = isOpeningsMode && !showingBoard;
+  renderTrainHome();
+  document.getElementById('colorRow').style.display = ((isOpeningsMode && section === 'home') || state.train) ? 'none' : '';
   const hideForSelector = showingSelector ? 'none' : '';
   boardArea.style.display = hideForSelector;
   capturedRow.style.display = hideForSelector;
@@ -3525,6 +4667,11 @@ function render() {
   const liveGame = state.game;
   const reviewing = isCoachEligibleMode(state.mode) && state.reviewIndex !== null;
   const g = reviewing ? buildReviewBoard(liveGame, state.reviewIndex) : liveGame;
+  // after a training card is solved, outline the squares that carry the idea
+  let ideaSet = null;
+  if (state.train && state.train.awaitingNext && state.train.card && state.train.card.marks && state.train.card.marks.length) {
+    ideaSet = new Set(state.train.card.marks.map(m => { const rc = algToRC(m); return rc.r + '-' + rc.c; }));
+  }
   const lastMoveForDisplay = reviewing
     ? (state.reviewIndex > 0 ? { from: liveGame.history[state.reviewIndex - 1].from, to: liveGame.history[state.reviewIndex - 1].to } : null)
     : state.lastMove;
@@ -3550,8 +4697,10 @@ function render() {
       if (p) sqEl.appendChild(pieceSpan(p));
 
       if (state.selected && state.selected.r === r && state.selected.c === c) sqEl.classList.add('selected');
-      if (lastMoveForDisplay && ((lastMoveForDisplay.from.r === r && lastMoveForDisplay.from.c === c) || (lastMoveForDisplay.to.r === r && lastMoveForDisplay.to.c === c))) {
-        sqEl.classList.add('last-move');
+      if (ideaSet && ideaSet.has(r + '-' + c)) sqEl.classList.add('idea');
+      if (lastMoveForDisplay) {
+        if (lastMoveForDisplay.from.r === r && lastMoveForDisplay.from.c === c) sqEl.classList.add('last-from');
+        if (lastMoveForDisplay.to.r === r && lastMoveForDisplay.to.c === c) sqEl.classList.add('last-to');
       }
       if (kingInCheck && kingInCheck.r === r && kingInCheck.c === c) {
         sqEl.classList.add('in-check');
@@ -3599,7 +4748,7 @@ const PIECE_VALUES = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
 
 function renderTimeline() {
   const row = document.getElementById('timelineRow');
-  if (!isCoachEligibleMode(state.mode) || state.game.history.length === 0) {
+  if (state.train || state.quizActive || !isCoachEligibleMode(state.mode) || state.game.history.length === 0) {
     row.style.display = 'none';
     return;
   }
@@ -3683,6 +4832,7 @@ function onSquareClick(r, c) {
   if (state.aiThinking) return;
   if (state.reviewingMistake) return; // read-only while viewing a saved mistake
   if (state.quizActive && state.quizAwaitingNext) return; // read-only until "Weiter" in the mistake quiz
+  if (state.train && state.train.awaitingNext) return; // read-only until "Weiter" in the training
   if (state.reviewIndex !== null) return; // read-only while scrubbing the timeline
   if (state.mode === 'openings' && state.currentTrapId) {
     const trap = TRAPS.find(t => t.id === state.currentTrapId);
@@ -3716,6 +4866,10 @@ function onSquareClick(r, c) {
 }
 
 function handleMoveSelection(move) {
+  if (state.train) {
+    attemptTrainMove(move);
+    return;
+  }
   if (state.quizActive) {
     attemptQuizMove(move);
     return;
@@ -3967,6 +5121,8 @@ function exportBackup() {
     stats: localStorage.getItem(STATS_KEY),
     openingStats: localStorage.getItem(OPENING_STATS_KEY),
     elo: localStorage.getItem(ELO_KEY),
+    auto: localStorage.getItem(AUTO_KEY),
+    srs: localStorage.getItem(SRS_KEY),
     history: localStorage.getItem(HISTORY_KEY),
     mistakes: localStorage.getItem(MISTAKES_KEY)
   };
@@ -3991,6 +5147,8 @@ function importBackupFile(file) {
       if (data.stats) localStorage.setItem(STATS_KEY, data.stats);
       if (data.openingStats) localStorage.setItem(OPENING_STATS_KEY, data.openingStats);
       if (data.elo) localStorage.setItem(ELO_KEY, data.elo);
+      if (data.auto) localStorage.setItem(AUTO_KEY, data.auto);
+      if (data.srs) localStorage.setItem(SRS_KEY, data.srs);
       if (data.history) localStorage.setItem(HISTORY_KEY, data.history);
       if (data.mistakes) localStorage.setItem(MISTAKES_KEY, data.mistakes);
       alert('Backup wiederhergestellt! Die App lädt jetzt neu.');
@@ -4010,7 +5168,7 @@ function loadGame() {
     const data = JSON.parse(raw);
     state.mode = (data.mode === 'kids' ? 'classic' : data.mode) || 'classic';
     state.playerColor = data.playerColor || 'w';
-    state.difficulty = STOCKFISH_DIFF_SETTINGS[data.difficulty] ? data.difficulty : 'intermediate';
+    state.difficulty = (data.difficulty === 'auto' || STOCKFISH_DIFF_SETTINGS[data.difficulty]) ? data.difficulty : 'auto';
     state.posSeed = data.posSeed || 1;
     state.blitzTimeControl = data.blitzTimeControl || 300;
     state.blitzIncrement = data.blitzIncrement || 0;
@@ -4032,7 +5190,7 @@ function loadGame() {
     state.currentEndgameId = data.currentEndgameId || null;
     state.currentTacticId = data.currentTacticId || null;
     state.tacticSolved = data.tacticSolved || false;
-    state.openingsSection = data.openingsSection || 'lines';
+    state.openingsSection = data.openingsSection || 'home';
 
     let fresh;
     if (state.currentEndgameId) {
@@ -4084,7 +5242,10 @@ function loadGame() {
 }
 
 document.querySelectorAll('.tab').forEach(tab => {
-  tab.addEventListener('click', () => newGame(tab.dataset.mode));
+  tab.addEventListener('click', () => {
+    if (state.train) finishTrain(false);
+    newGame(tab.dataset.mode);
+  });
 });
 document.querySelectorAll('#diffRow .diff-btn').forEach(btn => {
   btn.addEventListener('click', () => {
@@ -4189,6 +5350,7 @@ document.getElementById('statsResetBtn').addEventListener('click', () => {
     saveStats({ classic: {}, '960': {}, blitz: {} });
     saveHistory([]);
     saveElo({});
+    saveAuto({});
     renderStatsContent();
     updateDiffEloHint();
   }
@@ -4223,6 +5385,9 @@ document.getElementById('mistakesQuizBtn').addEventListener('click', () => {
 document.getElementById('quizNextBtn').addEventListener('click', () => {
   advanceQuiz();
 });
+document.getElementById('trainNextBtn').addEventListener('click', () => advanceTrain());
+document.getElementById('trainSolutionBtn').addEventListener('click', () => revealTrainSolution(false));
+document.getElementById('trainStopBtn').addEventListener('click', () => finishTrain(false));
 document.getElementById('quizStopBtn').addEventListener('click', () => {
   finishQuiz();
 });
