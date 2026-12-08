@@ -3527,6 +3527,8 @@ let state = {
 };
 
 const STORAGE_KEY = 'schach_app_save_v1';
+const SLOT_PREFIX = 'schach_app_slot_v1_';      // one saved game per game mode (Normal / Chess960 / Blitz)
+const SLOT_MODES = ['classic', '960', 'blitz'];
 const SOUND_PREF_KEY = 'schach_app_sound_v1';
 
 let soundEnabled = true;
@@ -4320,7 +4322,8 @@ function newGame(mode, forcedSeed, startMoves) {
     return;
   }
 
-  if (!state.challengeStarting && typeof clearActiveChallenge === 'function') clearActiveChallenge();
+  if (!state.challengeStarting && mode === 'classic' && typeof clearActiveChallenge === 'function') clearActiveChallenge();
+  state.gameId = (state.gameId || 0) + 1;
   state.challengeStarting = false;
   state.mode = mode;
   state.selected = null;
@@ -4894,9 +4897,11 @@ function maybeTriggerAIOpening() {
   if (state.playerColor === 'b' && state.game.turn === 'w') {
     state.aiThinking = true;
     renderStatus();
+    const gid0 = state.gameId;
     (async () => {
       const minDelay = state.mode === 'blitz' ? 150 : MIN_AI_MOVE_DELAY_MS;
       const [aiMove] = await Promise.all([getAIMove(state.game, currentDifficulty(), blitzOverridesForMove(state.game)), delay(minDelay)]);
+      if (gid0 !== state.gameId) return;
       if (aiMove) {
         state.game.move({ from: aiMove.from, to: aiMove.to, castle: aiMove.castle, promoteTo: aiMove.promoteTo || 'q' });
         state.lastMove = { from: aiMove.from, to: aiMove.to };
@@ -5317,12 +5322,20 @@ function commitMove(move) {
     return;
   }
 
+  runAIMove();
+}
+
+// The computer plays its move in the current game (guarded: ignored if you switched games meanwhile).
+function runAIMove() {
+  const g = state.game;
+  const gid = state.gameId;
   state.aiThinking = true;
   renderStatus();
   saveGame();
   (async () => {
     const minDelay = state.mode === 'blitz' ? 150 : MIN_AI_MOVE_DELAY_MS;
     const [aiMove] = await Promise.all([getAIMove(g, currentDifficulty(), blitzOverridesForMove(g)), delay(minDelay)]);
+    if (gid !== state.gameId) return;
     if (aiMove) {
       g.move({ from: aiMove.from, to: aiMove.to, castle: aiMove.castle, promoteTo: aiMove.promoteTo || 'q' });
       applyBlitzIncrement(state.playerColor === 'w' ? 'b' : 'w');
@@ -5484,7 +5497,9 @@ function saveGame() {
       tacticSolved: state.tacticSolved,
       moves: state.game.history.map(m => ({ from: m.from, to: m.to, castle: m.castle, promoteTo: m.promoteTo }))
     };
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    const json = JSON.stringify(data);
+    localStorage.setItem(STORAGE_KEY, json);
+    if (SLOT_MODES.indexOf(state.mode) !== -1) localStorage.setItem(SLOT_PREFIX + state.mode, json);
   } catch (e) { /* storage unavailable — game still works, just won't persist */ }
 }
 
@@ -5499,7 +5514,9 @@ function exportBackup() {
     srs: localStorage.getItem(SRS_KEY),
     history: localStorage.getItem(HISTORY_KEY),
     mistakes: localStorage.getItem(MISTAKES_KEY),
-    stuck: localStorage.getItem(STUCK_KEY)
+    stuck: localStorage.getItem(STUCK_KEY),
+    challenge: localStorage.getItem(CHALLENGE_KEY),
+    slots: SLOT_MODES.reduce((o, m) => { o[m] = localStorage.getItem(SLOT_PREFIX + m); return o; }, {})
   };
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
@@ -5527,6 +5544,8 @@ function importBackupFile(file) {
       if (data.history) localStorage.setItem(HISTORY_KEY, data.history);
       if (data.mistakes) localStorage.setItem(MISTAKES_KEY, data.mistakes);
       if (data.stuck) localStorage.setItem(STUCK_KEY, data.stuck);
+      if (data.challenge) localStorage.setItem(CHALLENGE_KEY, data.challenge);
+      if (data.slots) SLOT_MODES.forEach(m => { if (data.slots[m]) localStorage.setItem(SLOT_PREFIX + m, data.slots[m]); });
       alert('Backup wiederhergestellt! Die App lädt jetzt neu.');
       location.reload();
     } catch (e) {
@@ -5536,9 +5555,9 @@ function importBackupFile(file) {
   reader.readAsText(file);
 }
 
-function loadGame() {
+function loadGame(slotKey) {
   let raw;
-  try { raw = localStorage.getItem(STORAGE_KEY); } catch (e) { raw = null; }
+  try { raw = localStorage.getItem(slotKey || STORAGE_KEY); } catch (e) { raw = null; }
   if (!raw) return false;
   try {
     const data = JSON.parse(raw);
@@ -5559,6 +5578,7 @@ function loadGame() {
     state.selected = null;
     state.legalForSelected = [];
     state.aiThinking = false;
+    state.gameId = (state.gameId || 0) + 1;
 
     state.currentTrapId = data.currentTrapId || null;
     state.trapSolved = data.trapSolved || false;
@@ -5611,17 +5631,31 @@ function loadGame() {
       const trap = TRAPS.find(t => t.id === state.currentTrapId);
       if (trap) renderTrapStepUI(trap, trapFullSequence(trap));
     }
+    // a game that was left while the computer was to move: let it move now
+    if ((state.mode === 'classic' || state.mode === '960') && !isGameOverStatus(state.game.gameStatus()) && state.game.turn !== state.playerColor) {
+      if (state.game.history.length === 0) maybeTriggerAIOpening(); else runAIMove();
+    }
     return true;
   } catch (e) {
     return false;
   }
 }
 
+function switchToMode(m) {
+  if (state.train) finishTrain(false);
+  if (SLOT_MODES.indexOf(state.mode) !== -1) saveGame();      // never lose the game we are leaving
+  const isGameMode = SLOT_MODES.indexOf(m) !== -1;
+  if (isGameMode && m === state.mode) return;            // clicking the current tab must never wipe the game
+  if (isGameMode) {
+    saveGame();                                          // keep the game we are leaving
+    let hasSlot = false;
+    try { hasSlot = !!localStorage.getItem(SLOT_PREFIX + m); } catch (e) { hasSlot = false; }
+    if (hasSlot && loadGame(SLOT_PREFIX + m)) { saveGame(); return; }
+  }
+  newGame(m);
+}
 document.querySelectorAll('.tab').forEach(tab => {
-  tab.addEventListener('click', () => {
-    if (state.train) finishTrain(false);
-    newGame(tab.dataset.mode);
-  });
+  tab.addEventListener('click', () => switchToMode(tab.dataset.mode));
 });
 document.querySelectorAll('#diffRow .diff-btn').forEach(btn => {
   btn.addEventListener('click', () => {
