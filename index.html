@@ -115,6 +115,12 @@ body {
 .train-stuck-row { display: flex; gap: 6px; align-items: stretch; }
 .train-stuck-row .train-row { flex: 1; }
 .train-stuck-del { background: rgba(128,128,128,0.18); border: none; border-radius: 12px; color: inherit; padding: 0 12px; cursor: pointer; }
+.challenge-panel { border-radius: 14px; background: rgba(128,128,128,0.16); padding: 14px; margin-bottom: 10px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 1.5; }
+.ch-title { font-weight: 800; font-size: 16px; }
+.ch-btns { display: flex; gap: 8px; margin-top: 4px; }
+.ch-btns .btn { flex: 1; }
+.ch-btns .btn:last-child { flex: 0 0 48px; }
+.challenge-bar { border-radius: 12px; background: rgba(232,79,168,0.14); border: 1px solid rgba(232,79,168,0.45); padding: 8px 12px; margin-bottom: 8px; font-size: 13px; line-height: 1.45; }
 .train-reset { background: none; border: none; color: inherit; opacity: 0.5; font-size: 12px; text-decoration: underline; cursor: pointer; margin-top: 6px; }
 body.theme-classic .train-go { background: #7a2e2e; color: #f6e9d9; }
 body.theme-classic .train-go.done { background: transparent; color: inherit; }
@@ -423,6 +429,9 @@ body.theme-960 .pos960-input input { background: #23255a; color: #eef0ff; }
     <button class="btn secondary" id="pos960LoadBtn">Laden</button>
   </div>
 
+  <div class="controls" id="challengeRow" style="margin-bottom:8px;"><button class="btn secondary" id="challengeBtn" style="width:100%;">🎲 Herausforderung</button></div>
+  <div class="challenge-panel" id="challengePanel" style="display:none;"></div>
+
   <div class="diff-row" id="colorRow">
     <button class="diff-btn active" data-color="w">♔ Weiß spielen</button>
     <button class="diff-btn" data-color="b">♚ Schwarz spielen</button>
@@ -523,6 +532,7 @@ body.theme-960 .pos960-input input { background: #23255a; color: #eef0ff; }
 
   <div class="coach-tip" id="engineNotice"></div>
 
+  <div class="challenge-bar" id="challengeBar" style="display:none;"></div>
   <div class="status-bar" id="statusBar">Weiß ist am Zug</div>
 
   <div class="captured-row">
@@ -609,6 +619,7 @@ body.theme-960 .pos960-input input { background: #23255a; color: #eef0ff; }
     <div class="result-emoji" id="resultEmoji">🏆</div>
     <div class="result-text" id="resultText">Schachmatt!</div>
     <div id="resultEloLine" style="font-size:14px; opacity:0.85; margin-bottom:10px;"></div>
+    <div id="resultChallengeLine" style="font-size:14px; margin-bottom:10px;"></div>
     <div class="result-actions">
       <button class="btn secondary" id="resultReportBtn" style="display:none;">📋 Auswertung ansehen</button>
       <button class="btn" id="resultNewGameBtn">Neue Partie</button>
@@ -3930,6 +3941,8 @@ function recordResult(outcome) {
   }
   recordHistoryEntry(outcome);
   updateDiffEloHint();
+  const chEl = document.getElementById('resultChallengeLine');
+  if (chEl) chEl.textContent = (typeof challengeGameOver === 'function') ? challengeGameOver() : '';
 }
 
 /* ==================== Player Elo rating ==================== */
@@ -4292,7 +4305,7 @@ function leaveCurrentOpeningLine() {
   }
 }
 
-function newGame(mode, forcedSeed) {
+function newGame(mode, forcedSeed, startMoves) {
   // "Neue Partie" while inside a trap, endgame, or tactic drill just resets that same drill.
   if (mode === 'openings' && state.openingsSection === 'traps' && state.currentTrapId) {
     startTrap(state.currentTrapId);
@@ -4307,6 +4320,8 @@ function newGame(mode, forcedSeed) {
     return;
   }
 
+  if (!state.challengeStarting && typeof clearActiveChallenge === 'function') clearActiveChallenge();
+  state.challengeStarting = false;
   state.mode = mode;
   state.selected = null;
   state.legalForSelected = [];
@@ -4324,6 +4339,15 @@ function newGame(mode, forcedSeed) {
     state.game = new ChessGame({ chess960: true, seed: state.posSeed });
   } else {
     state.game = new ChessGame({ chess960: false });
+  }
+  if (startMoves && startMoves.length) {
+    // start from a prepared position (challenge): replay the given moves, either UCI strings or move objects
+    startMoves.forEach(sm => {
+      const mv = typeof sm === 'string' ? uciToMove(state.game, sm) : sm;
+      if (mv) state.game.move({ from: mv.from, to: mv.to, castle: mv.castle, promoteTo: mv.promoteTo || 'q' });
+    });
+    const lh = state.game.history[state.game.history.length - 1];
+    if (lh) state.lastMove = { from: lh.from, to: lh.to };
   }
   if (mode === 'blitz') {
     state.whiteClock = state.blitzTimeControl;
@@ -5006,6 +5030,10 @@ function buildReviewBoard(liveGame, index) {
 }
 
 function render() {
+  _renderCore();
+  if (typeof renderChallengeUI === 'function') renderChallengeUI();
+}
+function _renderCore() {
   const boardEl = document.getElementById('board');
   boardEl.innerHTML = '';
   if (!state.reviewingMistake) clearBoardArrows();
@@ -5883,6 +5911,297 @@ document.querySelectorAll('#openingHelpRow .diff-btn').forEach(btn => {
 });
 
 if (!loadGame()) newGame('classic');
+</script>
+<script>
+/* ==================== Herausforderung: abwechslungsreich spielen ==================== */
+const CHALLENGE_KEY = 'schach_app_challenge_v1';
+
+const CHALLENGE_GOALS = [
+  { id: 'castle10', text: 'Rochiere bis zu deinem 10. Zug.', hint: 'Der König gehört früh in Sicherheit.' },
+  { id: 'castleShort', text: 'Rochiere kurz (O-O).', hint: 'Kurze Rochade: König nach g1 bzw. g8.' },
+  { id: 'knightCenter', text: 'Bring einen Springer auf ein Zentrumsfeld (d4, e4, d5 oder e5).', hint: 'Springer lieben das Zentrum – aber nur wenn er sicher steht.' },
+  { id: 'noEarlyQueen', text: 'Zieh die Dame nicht vor deinem 8. Zug.', hint: 'Erst Figuren entwickeln, dann die Dame.' },
+  { id: 'centerPawn8', text: 'Habe nach deinem 8. Zug einen Bauern auf d4/e4 (Weiß) bzw. d5/e5 (Schwarz).', hint: 'Ein Zentrumsbauer gibt Raum.' },
+  { id: 'develop10', text: 'Entwickle alle Springer und Läufer bis zu deinem 10. Zug.', hint: 'Keine Leichtfigur bleibt auf der Grundreihe.' },
+  { id: 'keepQueens15', text: 'Tausche die Damen nicht vor Zug 15.', hint: 'Spiel für Angriff, ohne früh zu vereinfachen.' },
+  { id: 'materialUp20', text: 'Habe nach deinem 20. Zug mehr Material als der Gegner.', hint: 'Achte auf ungedeckte Figuren und Gabeln.' },
+  { id: 'bishopPair20', text: 'Behalte beide Läufer bis zu deinem 20. Zug.', hint: 'Das Läuferpaar ist in offenen Stellungen stark.' }
+];
+const CHALLENGE_STYLES = [
+  { id: 'aggressive', label: '⚔️ Draufgänger' }, { id: 'solid', label: '🛡️ Fels' },
+  { id: 'positional', label: '🧠 Positionell' }, { id: 'balanced', label: '⚖️ Ausgewogen' }
+];
+
+function loadChallenge() {
+  let d = null;
+  try { d = JSON.parse(localStorage.getItem(CHALLENGE_KEY)); } catch (e) { d = null; }
+  d = d || {};
+  d.stats = d.stats || { done: 0, total: 0, byGoal: {}, recent: [] };
+  d.openingLast = d.openingLast || {};
+  d.lastColors = d.lastColors || [];
+  return d;
+}
+function saveChallenge(d) { try { localStorage.setItem(CHALLENGE_KEY, JSON.stringify(d)); } catch (e) { /* ignore */ } }
+
+function pieceCount(game, type, color) {
+  let n = 0;
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) { const p = game.board[r][c]; if (p && p.type === type && (!color || p.color === color)) n++; }
+  return n;
+}
+function materialOf(game, color) {
+  const V = { p: 1, n: 3, b: 3, r: 5, q: 9 };
+  let s = 0;
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) { const p = game.board[r][c]; if (p && p.color === color && V[p.type]) s += V[p.type]; }
+  return s;
+}
+
+// Returns 'ok' | 'fail' | 'open' for the active challenge on the live game.
+function evalChallengeGoal(ch, game) {
+  const me = ch.color, other = me === 'w' ? 'b' : 'w', h = game.history;
+  const mine = [];             // my own moves after the start position: {n: move number, san, to}
+  for (let i = ch.startPlies; i < h.length; i++) {
+    const isW = i % 2 === 0;
+    if ((isW ? 'w' : 'b') === me) mine.push({ n: Math.floor(i / 2) + 1, san: h[i].san || '', to: h[i].to, castle: h[i].castle });
+  }
+  const myCount = Math.floor((h.length + (me === 'w' ? 1 : 0)) / 2);   // my moves played in total (incl. the opening)
+  const reached = n => myCount >= n;
+  switch (ch.goalId) {
+    case 'castle10': {
+      const bySan = (m) => /^O-O/.test(m.san) || !!m.castle;
+      if (mine.some(m => bySan(m) && m.n <= 10)) return 'ok';
+      return reached(10) ? 'fail' : 'open';
+    }
+    case 'castleShort': {
+      if (mine.some(m => /^O-O(?!-O)/.test(m.san))) return 'ok';
+      if (mine.some(m => /^O-O-O/.test(m.san))) return 'fail';
+      return reached(25) ? 'fail' : 'open';
+    }
+    case 'knightCenter': {
+      const sq = new Set(['3-3', '3-4', '4-3', '4-4']);
+      if (mine.some(m => m.san[0] === 'N' && sq.has(m.to.r + '-' + m.to.c))) return 'ok';
+      return reached(20) ? 'fail' : 'open';
+    }
+    case 'noEarlyQueen': {
+      if (mine.some(m => m.san[0] === 'Q' && m.n < 8)) return 'fail';
+      return reached(8) ? 'ok' : 'open';
+    }
+    case 'centerPawn8': {
+      if (!reached(8)) return 'open';
+      const rows = me === 'w' ? [4] : [3];
+      for (const r of rows) for (const c of [3, 4]) { const p = game.board[r][c]; if (p && p.type === 'p' && p.color === me) return 'ok'; }
+      return 'fail';
+    }
+    case 'develop10': {
+      if (!reached(10)) return 'open';
+      const rank = me === 'w' ? 7 : 0;
+      for (let c = 0; c < 8; c++) { const p = game.board[rank][c]; if (p && p.color === me && (p.type === 'n' || p.type === 'b')) return 'fail'; }
+      return 'ok';
+    }
+    case 'keepQueens15': {
+      if (pieceCount(game, 'q', 'w') + pieceCount(game, 'q', 'b') < 2 && game.history.length > ch.startPlies) return 'fail';
+      return reached(15) ? 'ok' : 'open';
+    }
+    case 'materialUp20': {
+      if (!reached(20)) return 'open';
+      return materialOf(game, me) > materialOf(game, other) ? 'ok' : 'fail';
+    }
+    case 'bishopPair20': {
+      if (pieceCount(game, 'b', me) < 2) return 'fail';
+      return reached(20) ? 'ok' : 'open';
+    }
+  }
+  return 'open';
+}
+
+/* ---------- rolling a proposal ---------- */
+function pickWeighted(items, weightFn) {
+  const w = items.map(weightFn);
+  let sum = w.reduce((a, b) => a + b, 0), x = Math.random() * sum;
+  for (let i = 0; i < items.length; i++) { x -= w[i]; if (x <= 0) return items[i]; }
+  return items[items.length - 1];
+}
+function openingStartMoves(opening, color) {
+  let moves = opening.moves.slice();
+  if (opening.branches && opening.branches.length && Math.random() < 0.8) {
+    const br = opening.branches[Math.floor(Math.random() * opening.branches.length)];
+    moves = moves.concat(br.moves);
+    var label = br.label;
+  }
+  const wantOdd = color === 'b';
+  let L = moves.length;
+  if ((L % 2 === 1) !== wantOdd) L--;
+  if (L < 0) L = 0;
+  return { moves: moves.slice(0, L), label: label || null };
+}
+
+function rollChallenge() {
+  const C = loadChallenge();
+  const today = (typeof todayStr === 'function') ? todayStr() : '';
+  // start: a Knackpunkt of yours (sometimes) or an opening
+  const stuck = (typeof loadStuck === 'function' ? loadStuck() : []).filter(s => !s.mastered && !s.chess960 && s.history && s.history.length >= 2);
+  let kind = (stuck.length && Math.random() < 0.4) ? 'stuck' : 'opening';
+  const ch = { id: Date.now(), mode: 'classic', seed: null, kind, goalId: null };
+  if (kind === 'stuck') {
+    const s = stuck[Math.floor(Math.random() * stuck.length)];
+    ch.color = s.side; ch.stuckTs = s.timestamp; ch.startMoves = s.history.slice(); ch.startPlies = s.history.length;
+    const d = new Date(s.timestamp);
+    ch.startLabel = '🤔 Dein Knackpunkt vom ' + d.getDate() + '.' + (d.getMonth() + 1) + '.' + (s.note ? ' – „' + s.note + '“' : '');
+  } else {
+    const last = C.lastColors[C.lastColors.length - 1];
+    const pBlack = last === 'b' ? 0.45 : (last === 'w' ? 0.72 : 0.6);
+    ch.color = Math.random() < pBlack ? 'b' : 'w';
+    const now = Date.now();
+    const op = pickWeighted(OPENINGS, o => 1 + Math.min(20, ((now - (C.openingLast[o.id] || 0)) / 86400000)) / 4);
+    const st = openingStartMoves(op, ch.color);
+    ch.openingId = op.id; ch.startMoves = st.moves; ch.startPlies = st.moves.length;
+    ch.startLabel = '📖 ' + op.name + (st.label ? ' – ' + st.label : '');
+  }
+  const lastStyle = C.lastStyle;
+  const styles = CHALLENGE_STYLES.filter(s => s.id !== lastStyle);
+  ch.personality = styles[Math.floor(Math.random() * styles.length)].id;
+  // only goals that still make sense from the start position
+  const sg = new ChessGame({ chess960: false });
+  ch.startMoves.forEach(sm => { const mv = typeof sm === 'string' ? uciToMove(sg, sm) : sm; if (mv) sg.move({ from: mv.from, to: mv.to, castle: mv.castle, promoteTo: mv.promoteTo || 'q' }); });
+  const myDone = Math.floor((sg.history.length + (ch.color === 'w' ? 1 : 0)) / 2);
+  const castled = ch.color === 'w' ? (!sg.castling.wK && !sg.castling.wQ) : (!sg.castling.bK && !sg.castling.bQ);
+  const needMoves = { castle10: 10, noEarlyQueen: 8, centerPawn8: 8, develop10: 10, keepQueens15: 15, materialUp20: 20, bishopPair20: 20 };
+  const feasible = g => {
+    if (needMoves[g.id] && myDone + 3 > needMoves[g.id]) return false;
+    if ((g.id === 'castle10' || g.id === 'castleShort') && castled) return false;
+    if (g.id === 'keepQueens15' && pieceCount(sg, 'q') < 2) return false;
+    if (g.id === 'bishopPair20' && pieceCount(sg, 'b', ch.color) < 2) return false;
+    if (g.id === 'noEarlyQueen' && sg.history.some((m, i) => (i % 2 === 0 ? 'w' : 'b') === ch.color && (m.san || '')[0] === 'Q')) return false;
+    return true;
+  };
+  const goals = CHALLENGE_GOALS.filter(g => g.id !== C.lastGoal && feasible(g));
+  const goal = pickWeighted(goals, g => { const b = C.stats.byGoal[g.id]; return b && b.total ? 1 + (1 - b.ok / b.total) * 1.5 : 1.5; });
+  ch.goalId = goal.id;
+  C.proposal = ch;
+  saveChallenge(C);
+  return ch;
+}
+
+/* ---------- starting / tracking ---------- */
+function startChallenge() {
+  const C = loadChallenge();
+  const ch = C.proposal;
+  if (!ch) return;
+  state.playerColor = ch.color;
+  document.querySelectorAll('#colorRow .diff-btn').forEach(b => b.classList.toggle('active', b.dataset.color === ch.color));
+  setPersonality(ch.personality);
+  state.challengeStarting = true;
+  newGame(ch.mode, ch.seed || undefined, ch.startMoves);
+  const C2 = loadChallenge();
+  C2.active = Object.assign({}, ch, { startedAt: Date.now(), result: null, finished: false });
+  C2.lastStyle = ch.personality; C2.lastGoal = ch.goalId;
+  C2.lastColors = (C2.lastColors || []).concat(ch.color).slice(-6);
+  if (ch.openingId) C2.openingLast[ch.openingId] = Date.now();
+  C2.proposal = null;
+  saveChallenge(C2);
+  state.challengePanelOpen = false;
+  renderChallengeUI();
+}
+
+function clearActiveChallenge() {
+  const C = loadChallenge();
+  if (C.active) { delete C.active; saveChallenge(C); }
+}
+
+function recordGoalOutcome(C, ch, ok) {
+  C.stats.total++; if (ok) C.stats.done++;
+  const b = C.stats.byGoal[ch.goalId] || (C.stats.byGoal[ch.goalId] = { ok: 0, total: 0 });
+  b.total++; if (ok) b.ok++;
+  C.stats.recent.push({ t: Date.now(), goal: ch.goalId, ok: !!ok });
+  if (C.stats.recent.length > 60) C.stats.recent = C.stats.recent.slice(-60);
+}
+
+// Called after every render: settles the goal as soon as the game decides it.
+function updateChallenge() {
+  if (state.mode !== 'classic') return;
+  const C = loadChallenge();
+  const ch = C.active;
+  if (!ch || ch.result) { renderChallengeBar(ch); return; }
+  const status = evalChallengeGoal(ch, state.game);
+  if (status !== 'open') {
+    ch.result = status;
+    recordGoalOutcome(C, ch, status === 'ok');
+    saveChallenge(C);
+    if (typeof playMoveFeedback === 'function' && status === 'ok') { /* quiet: bar shows the result */ }
+  }
+  renderChallengeBar(ch);
+}
+
+// Called when the game ends (recordResult). Returns text for the result dialog.
+function challengeGameOver() {
+  const C = loadChallenge();
+  const ch = C.active;
+  if (!ch || state.mode !== 'classic') return '';
+  if (ch.finished) return challengeResultLine(ch);
+  if (!ch.result) { const s = evalChallengeGoal(ch, state.game); if (s !== 'open') { ch.result = s; recordGoalOutcome(C, ch, s === 'ok'); } }
+  ch.finished = true;
+  saveChallenge(C);
+  return challengeResultLine(ch);
+}
+function goalById(id) { return CHALLENGE_GOALS.find(g => g.id === id) || { text: '', hint: '' }; }
+function challengeResultLine(ch) {
+  const g = goalById(ch.goalId);
+  if (ch.result === 'ok') return '🎲 Herausforderung geschafft ✅ – ' + g.text;
+  if (ch.result === 'fail') return '🎲 Herausforderung diesmal nicht geschafft ❌ – ' + g.text + ' ' + g.hint;
+  return '🎲 Die Partie endete, bevor das Ziel geprüft werden konnte: ' + g.text;
+}
+
+/* ---------- UI ---------- */
+function weekStats(C) {
+  const since = Date.now() - 7 * 86400000;
+  const rec = (C.stats.recent || []).filter(r => r.t >= since);
+  return { done: rec.filter(r => r.ok).length, total: rec.length };
+}
+function renderChallengeBar(ch) {
+  const el = document.getElementById('challengeBar');
+  if (!el) return;
+  if (!ch || state.mode !== 'classic' || state.train) { el.style.display = 'none'; return; }
+  const g = goalById(ch.goalId);
+  const st = ch.result === 'ok' ? '✅ geschafft' : (ch.result === 'fail' ? '❌ nicht geschafft' : '⏳ offen');
+  el.style.display = 'block';
+  el.innerHTML = '🎲 <strong>Herausforderung</strong> · ' + escHTML(ch.startLabel) + ' · Gegner: ' + (CHALLENGE_STYLES.find(s => s.id === ch.personality) || {}).label +
+    '<br>🎯 ' + g.text + ' <strong>' + st + '</strong>';
+}
+function renderChallengePanel() {
+  const btn = document.getElementById('challengeBtn');
+  const row = document.getElementById('challengeRow');
+  const panel = document.getElementById('challengePanel');
+  if (!btn || !panel) return;
+  const show = state.mode === 'classic' && !state.train;
+  btn.style.display = show ? '' : 'none';
+  if (row) row.style.display = show ? '' : 'none';
+  if (!show || !state.challengePanelOpen) { panel.style.display = 'none'; return; }
+  const C = loadChallenge();
+  const ch = C.proposal || rollChallenge();
+  const g = goalById(ch.goalId);
+  const w = weekStats(C);
+  panel.style.display = 'block';
+  panel.innerHTML = '<div class="ch-title">🎲 Heutige Herausforderung</div>' +
+    '<div class="ch-line">' + escHTML(ch.startLabel) + '</div>' +
+    '<div class="ch-line">Du spielst <strong>' + (ch.color === 'w' ? 'Weiß' : 'Schwarz') + '</strong> · Gegner: ' + (CHALLENGE_STYLES.find(s => s.id === ch.personality) || {}).label + '</div>' +
+    '<div class="ch-line">🎯 <strong>Ziel:</strong> ' + g.text + '<br><span style="opacity:0.8;">' + g.hint + '</span></div>' +
+    '<div class="ch-line" style="opacity:0.85;">Stärke: wie eingestellt (' + (typeof DIFF_LABELS !== 'undefined' ? DIFF_LABELS[state.difficulty] : state.difficulty) + ')</div>' +
+    (w.total ? '<div class="ch-line" style="opacity:0.85;">Diese Woche: ' + w.done + ' von ' + w.total + ' Zielen geschafft · insgesamt ' + C.stats.done + ' von ' + C.stats.total + '</div>' : '') +
+    '<div class="ch-btns"><button class="btn" id="chStartBtn">▶ Starten</button><button class="btn secondary" id="chRollBtn">🎲 Neu würfeln</button><button class="btn secondary" id="chCloseBtn">✕</button></div>';
+  document.getElementById('chStartBtn').addEventListener('click', startChallenge);
+  document.getElementById('chRollBtn').addEventListener('click', () => { rollChallenge(); renderChallengePanel(); });
+  document.getElementById('chCloseBtn').addEventListener('click', () => { state.challengePanelOpen = false; renderChallengePanel(); });
+}
+function renderChallengeUI() {
+  renderChallengePanel();
+  const C = loadChallenge();
+  renderChallengeBar(C.active);
+  if (C.active) updateChallenge();
+}
+(function wireChallenge() {
+  const b = document.getElementById('challengeBtn');
+  if (b) b.addEventListener('click', () => { state.challengePanelOpen = !state.challengePanelOpen; renderChallengePanel(); });
+  renderChallengeUI();
+})();
 </script>
 <script>
   if ('serviceWorker' in navigator) {
