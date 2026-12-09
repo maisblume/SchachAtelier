@@ -603,6 +603,11 @@ body.theme-960 .pos960-input input { background: #23255a; color: #eef0ff; }
     <button class="btn secondary" id="mistakesBtn" title="Nachbesprechung dieser Partie">🎓</button>
   </div>
 
+  <div class="controls" id="gameEndRow" style="display:none;">
+    <button class="btn secondary" id="resignBtn">🏳️ Aufgeben</button>
+    <button class="btn secondary" id="drawBtn">🤝 Remis anbieten</button>
+  </div>
+
   <div class="history-toggle-row">
     <button class="btn secondary" id="historyToggleBtn">📜 Zughistorie</button>
   </div>
@@ -628,6 +633,18 @@ body.theme-960 .pos960-input input { background: #23255a; color: #eef0ff; }
       <button class="btn secondary" id="resultReportBtn" style="display:none;">📋 Auswertung ansehen</button>
       <button class="btn" id="resultNewGameBtn">Neue Partie</button>
       <button class="btn secondary" id="resultCloseBtn">Brett ansehen</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="drawOfferOverlay">
+  <div class="modal">
+    <div class="result-emoji">🤝</div>
+    <div class="result-text" id="drawOfferText">Dein Gegner bietet Remis an.</div>
+    <div style="font-size:14px; opacity:0.85; margin-bottom:10px;" id="drawOfferSub"></div>
+    <div class="result-actions">
+      <button class="btn" id="drawAcceptBtn">Remis annehmen</button>
+      <button class="btn secondary" id="drawDeclineBtn">Weiterspielen</button>
     </div>
   </div>
 </div>
@@ -3572,6 +3589,11 @@ let state = {
   reviewingMistake: null,
   gameMoveLog: [],
   resultRecorded: false,
+  endNote: '',
+  drawOfferPly: -99,
+  aiCheckPly: 0,
+  aiLostChecks: 0,
+  aiDrawOffers: 0,
   currentOpeningId: null,
   openingIndex: 0,
   openingBroken: false,
@@ -4107,10 +4129,62 @@ function recordHistoryEntry(outcome) {
 
 const MODE_LABELS = { classic: 'Normal', '960': 'Chess960', blitz: 'Blitzschach' };
 
+/* ==================== Nutzungszeit ==================== */
+const USAGE_KEY = 'schach_app_usage_v1';
+function loadUsage() {
+  try { const u = JSON.parse(localStorage.getItem(USAGE_KEY)); if (u && typeof u.total === 'number') return u; } catch (e) { /* ignore */ }
+  return { total: 0, days: {} };
+}
+function usageTick(seconds) {
+  const u = loadUsage();
+  const d = todayStr();
+  u.total += seconds;
+  u.days[d] = (u.days[d] || 0) + seconds;
+  const keys = Object.keys(u.days).sort();
+  while (keys.length > 120) delete u.days[keys.shift()];
+  try { localStorage.setItem(USAGE_KEY, JSON.stringify(u)); } catch (e) { /* ignore */ }
+}
+function formatDuration(sec) {
+  const m = Math.floor(sec / 60);
+  if (m < 1) return 'unter 1 Min.';
+  if (m < 60) return m + ' Min.';
+  const h = Math.floor(m / 60);
+  return h + ' Std. ' + (m % 60) + ' Min.';
+}
+function usageStatsHTML() {
+  const u = loadUsage();
+  let week = 0;
+  for (let i = 0; i < 7; i++) {
+    const dt = new Date(Date.now() - i * 86400000);
+    const key = dateStr(dt);
+    week += u.days[key] || 0;
+  }
+  return '<div style="margin-bottom:12px;"><strong>⏱️ Nutzungszeit</strong>' +
+    '<div>Heute: ' + formatDuration(u.days[todayStr()] || 0) + '</div>' +
+    '<div>Letzte 7 Tage: ' + formatDuration(week) + '</div>' +
+    '<div>Insgesamt: ' + formatDuration(u.total) + '</div>' +
+    '<div style="opacity:0.6; font-size:12px; margin-top:4px;">Gezählt wird die Zeit, in der die App geöffnet und sichtbar ist.</div></div>';
+}
+let usageLast = Date.now();
+if (typeof setInterval === 'function') {
+  const iv = setInterval(() => {
+    const now = Date.now();
+    const sec = Math.min(10, Math.max(0, (now - usageLast) / 1000));
+    usageLast = now;
+    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+    usageTick(sec);
+  }, 5000);
+  if (iv && iv.unref) iv.unref();
+}
+if (typeof document !== 'undefined' && document.addEventListener) {
+  document.addEventListener('visibilitychange', () => { usageLast = Date.now(); });
+}
+
 function renderStatsContent() {
   const stats = loadStats();
   const el = document.getElementById('statsContent');
-  let html = '<div style="margin-bottom:12px;"><strong>🏅 Deine Wertung (Elo)</strong>';
+  let html = usageStatsHTML();
+  html += '<div style="margin-bottom:12px;"><strong>🏅 Deine Wertung (Elo)</strong>';
   const elo = loadElo();
   for (const m of ['classic', '960', 'blitz']) {
     html += `<div>${MODE_LABELS[m]}: ${elo[m].rating} (${elo[m].games} Partien, Bestwert ${elo[m].peak})</div>`;
@@ -4406,7 +4480,7 @@ function newGame(mode, forcedSeed, startMoves) {
   state.selected = null;
   state.legalForSelected = [];
   state.aiThinking = false;
-  state.resultRecorded = false;
+  state.resultRecorded = false; state.endNote = ''; state.drawOfferPly = -99; state.aiCheckPly = 0; state.aiLostChecks = 0; state.aiDrawOffers = 0;
   state.lastMove = null;
   state.reviewIndex = null;
   state._coachBaseline = null;
@@ -4474,7 +4548,7 @@ function startOpening(openingId) {
   state.openingActiveMoves = opening ? opening.moves.slice() : [];
   state.selected = null;
   state.legalForSelected = [];
-  state.resultRecorded = false;
+  state.resultRecorded = false; state.endNote = ''; state.drawOfferPly = -99; state.aiCheckPly = 0; state.aiLostChecks = 0; state.aiDrawOffers = 0;
   state.lastMove = null;
   state.game = new ChessGame({ chess960: false });
   applyModeUI();
@@ -4572,7 +4646,7 @@ function startTrap(trapId) {
   state.trapStepIndex = 0;
   state.selected = null;
   state.legalForSelected = [];
-  state.resultRecorded = false;
+  state.resultRecorded = false; state.endNote = ''; state.drawOfferPly = -99; state.aiCheckPly = 0; state.aiLostChecks = 0; state.aiDrawOffers = 0;
   state.playerColor = trap.forColor;
   applyModeUI();
   goToTrapStep(0);
@@ -4682,7 +4756,7 @@ function startEndgame(endgameId) {
   state.currentEndgameId = endgameId;
   state.selected = null;
   state.legalForSelected = [];
-  state.resultRecorded = false;
+  state.resultRecorded = false; state.endNote = ''; state.drawOfferPly = -99; state.aiCheckPly = 0; state.aiLostChecks = 0; state.aiDrawOffers = 0;
   state.lastMove = null;
   state.playerColor = eg.color;
   state.game = new ChessGame({ customPieces: eg.pieces, turn: eg.turn });
@@ -4779,7 +4853,7 @@ function startTactic(tacticId) {
   state.tacticSolved = false;
   state.selected = null;
   state.legalForSelected = [];
-  state.resultRecorded = false;
+  state.resultRecorded = false; state.endNote = ''; state.drawOfferPly = -99; state.aiCheckPly = 0; state.aiLostChecks = 0; state.aiDrawOffers = 0;
   state.lastMove = null;
   state.playerColor = tac.turn;
   state.game = new ChessGame({ customPieces: tac.pieces, turn: tac.turn });
@@ -5264,6 +5338,8 @@ function renderCaptured(gameOverride) {
 function renderStatus() {
   const g = state.game;
   const bar = document.getElementById('statusBar');
+  updateGameEndRow();
+  if (state.endNote && ['classic', '960', 'blitz'].includes(state.mode)) { bar.textContent = state.endNote; return; }
   if (state.aiThinking) { bar.textContent = 'Der Gegner denkt nach …'; return; }
   const status = g.gameStatus();
   const turnName = g.turn === 'w' ? 'Weiß' : 'Schwarz';
@@ -5285,6 +5361,7 @@ function renderStatus() {
 
 function onSquareClick(r, c) {
   if (state.aiThinking) return;
+  if (state.endNote && ['classic', '960', 'blitz'].includes(state.mode)) return;   // game ended by resignation / draw
   if (state.reviewingMistake) return; // read-only while viewing a saved mistake
   if (state.quizActive && state.quizAwaitingNext) return; // read-only until "Weiter" in the mistake quiz
   if (state.train && state.train.awaitingNext) return; // read-only until "Weiter" in the training
@@ -5411,6 +5488,16 @@ function runAIMove() {
   saveGame();
   (async () => {
     const minDelay = state.mode === 'blitz' ? 150 : MIN_AI_MOVE_DELAY_MS;
+    const endAct = await aiEndCheck(g);
+    if (gid !== state.gameId) return;
+    if (endAct === 'resign') { state.aiThinking = false; finishManualEnd('ai-resign'); return; }
+    if (endAct === 'offer') {
+      renderStatus();
+      const accepted = await askPlayerDrawOffer();
+      if (gid !== state.gameId) return;
+      if (accepted) { state.aiThinking = false; finishManualEnd('draw-agreed'); return; }
+      state.drawOfferPly = g.history.length; state.aiDrawOffers++;
+    }
     const [aiMove] = await Promise.all([getAIMove(g, currentDifficulty(), blitzOverridesForMove(g)), delay(minDelay)]);
     if (gid !== state.gameId) return;
     if (aiMove) {
@@ -5529,7 +5616,7 @@ function undoLastPair() {
   state.game = fresh;
   state.selected = null;
   state.legalForSelected = [];
-  state.resultRecorded = false;
+  state.resultRecorded = false; state.endNote = ''; state.drawOfferPly = -99; state.aiCheckPly = 0; state.aiLostChecks = 0; state.aiDrawOffers = 0;
   state.reviewIndex = null;
   state._coachBaseline = null;
   document.getElementById('coachSuggestionBox').classList.remove('show');
@@ -5540,6 +5627,130 @@ function undoLastPair() {
   render();
   if (isCoachEligibleMode(state.mode)) refreshCoachForPlayerTurn();
 }
+
+/* ==================== Aufgeben und Remis ==================== */
+function gameEndEligible() {
+  return ['classic', '960', 'blitz'].includes(state.mode) && !state.train && !state.resultRecorded && !state.endNote &&
+    state.game && state.game.history.length >= 2 && state.reviewIndex === null;
+}
+function updateGameEndRow() {
+  const row = document.getElementById('gameEndRow');
+  if (!row) return;
+  const ctl = document.getElementById('mainControlsRow');
+  const show = gameEndEligible() && ctl && ctl.style.display !== 'none';
+  row.style.display = show ? '' : 'none';
+  const myTurn = state.game && state.game.turn === state.playerColor && !state.aiThinking;
+  document.getElementById('resignBtn').disabled = !show || state.aiThinking;
+  document.getElementById('drawBtn').disabled = !show || !myTurn;
+}
+function materialBalanceFor(game, color) {
+  const V = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
+  let mine = 0, theirs = 0;
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+    const p = game.board[r][c];
+    if (!p) continue;
+    if (p.color === color) mine += V[p.type] || 0; else theirs += V[p.type] || 0;
+  }
+  return mine - theirs;
+}
+function pieceCount(game) {
+  let n = 0;
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (game.board[r][c]) n++;
+  return n;
+}
+// Evaluation from the computer's point of view in centipawns (Stockfish if available, otherwise material).
+async function computerEval(game) {
+  const comp = state.playerColor === 'w' ? 'b' : 'w';
+  try {
+    const l = await stuckAnalyse(game, 1, 400);
+    if (l && l.length) {
+      const sc = Math.max(-2000, Math.min(2000, l[0].score));
+      return game.turn === comp ? sc : -sc;
+    }
+  } catch (e) { /* fall through */ }
+  return materialBalanceFor(game, comp) * 100;
+}
+// Called before every computer move: may resign or offer a draw.
+async function aiEndCheck(g) {
+  if (!gameEndEligible()) return null;
+  const ply = g.history.length;
+  const comp = state.playerColor === 'w' ? 'b' : 'w';
+  const deficit = -materialBalanceFor(g, comp);
+  const lowPieces = pieceCount(g) <= 14;
+  const lostLook = ply >= 24 && deficit >= 4;
+  const drawLook = ply >= 40 && lowPieces && ply - (state.drawOfferPly) >= 24 && state.aiDrawOffers < 2 && Math.abs(deficit) <= 2;
+  if (!lostLook && !(drawLook && ply - state.aiCheckPly >= 8)) { if (deficit < 3) state.aiLostChecks = 0; return null; }
+  state.aiCheckPly = ply;
+  const ev = await computerEval(g);
+  if (lostLook) {
+    if (ev <= -900) { state.aiLostChecks++; if (state.aiLostChecks >= 2) return 'resign'; }
+    else state.aiLostChecks = 0;
+  }
+  if (drawLook && Math.abs(ev) <= 40) return 'offer';
+  return null;
+}
+function askPlayerDrawOffer() {
+  return new Promise(resolve => {
+    const ov = document.getElementById('drawOfferOverlay');
+    document.getElementById('drawOfferText').textContent = 'Dein Gegner bietet Remis an.';
+    document.getElementById('drawOfferSub').textContent = 'Die Stellung ist ausgeglichen. Willst du Remis annehmen oder weiterspielen?';
+    const done = v => { ov.classList.remove('show'); document.getElementById('drawAcceptBtn').onclick = null; document.getElementById('drawDeclineBtn').onclick = null; resolve(v); };
+    document.getElementById('drawAcceptBtn').onclick = () => done(true);
+    document.getElementById('drawDeclineBtn').onclick = () => done(false);
+    ov.classList.add('show');
+  });
+}
+function finishManualEnd(kind) {
+  if (state.resultRecorded) return;
+  state.resultRecorded = true;
+  stopClockTicking();
+  const emojiEl = document.getElementById('resultEmoji');
+  const textEl = document.getElementById('resultText');
+  if (kind === 'player-resign') {
+    state.endNote = 'Du hast aufgegeben.';
+    emojiEl.textContent = '🏳️'; textEl.textContent = 'Du hast aufgegeben – diesmal gewinnt der Gegner.';
+    recordResult('loss');
+  } else if (kind === 'ai-resign') {
+    state.endNote = 'Der Gegner hat aufgegeben.';
+    emojiEl.textContent = '🏆'; textEl.textContent = 'Der Computer gibt auf – du hast gewonnen!';
+    recordResult('win');
+  } else {
+    state.endNote = 'Remis – einvernehmlich vereinbart.';
+    emojiEl.textContent = '🤝'; textEl.textContent = 'Remis – ihr habt euch geeinigt.';
+    recordResult('draw');
+  }
+  state.selected = null; state.legalForSelected = [];
+  showResultButtons();
+  document.getElementById('resultOverlay').classList.add('show');
+  render();
+  saveGame();
+}
+async function onPlayerDrawOffer() {
+  if (!gameEndEligible() || state.aiThinking || state.game.turn !== state.playerColor) return;
+  const g = state.game, ply = g.history.length;
+  const btn = document.getElementById('drawBtn');
+  if (ply < 20) { window.alert('Der Gegner lehnt ab: Es ist noch zu früh für Remis. Spielt erst weiter.'); return; }
+  if (ply - state.drawOfferPly < 10) { window.alert('Du hast gerade erst Remis angeboten. Spielt noch ein paar Züge, dann kannst du es erneut versuchen.'); return; }
+  const gid = state.gameId;
+  state.drawOfferPly = ply;
+  btn.disabled = true;
+  document.getElementById('statusBar').textContent = 'Der Gegner überlegt dein Remis-Angebot …';
+  const ev = await computerEval(g);
+  if (gid !== state.gameId || !gameEndEligible()) return;
+  // The computer accepts when it is not clearly better.
+  if (ev <= 50) {
+    finishManualEnd('draw-agreed');
+  } else {
+    window.alert('Der Gegner lehnt Remis ab – er sieht seine Stellung als besser an. Spielt weiter!');
+    saveGame();
+    renderStatus();
+  }
+}
+document.getElementById('resignBtn').addEventListener('click', () => {
+  if (!gameEndEligible()) return;
+  if (window.confirm('Willst du wirklich aufgeben? Die Partie zählt dann als verloren.')) finishManualEnd('player-resign');
+});
+document.getElementById('drawBtn').addEventListener('click', onPlayerDrawOffer);
 
 function saveGame() {
   try {
@@ -5559,6 +5770,8 @@ function saveGame() {
       coachSuggest: state.coachSuggest,
       coachEvaluate: state.coachEvaluate,
       resultRecorded: state.resultRecorded,
+      endNote: state.endNote || '',
+      drawOfferPly: state.drawOfferPly, aiCheckPly: state.aiCheckPly, aiLostChecks: state.aiLostChecks, aiDrawOffers: state.aiDrawOffers,
       currentOpeningId: state.currentOpeningId,
       openingIndex: state.openingIndex,
       openingBroken: state.openingBroken,
@@ -5684,6 +5897,8 @@ function loadGame(slotKey) {
     const savedMoves = data.moves || [];
     state.lastMove = savedMoves.length ? { from: savedMoves[savedMoves.length - 1].from, to: savedMoves[savedMoves.length - 1].to } : null;
     state.resultRecorded = data.resultRecorded || false;
+    state.endNote = data.endNote || '';
+    state.drawOfferPly = data.drawOfferPly != null ? data.drawOfferPly : -99; state.aiCheckPly = data.aiCheckPly || 0; state.aiLostChecks = data.aiLostChecks || 0; state.aiDrawOffers = data.aiDrawOffers || 0;
     state.currentOpeningId = data.currentOpeningId || null;
     state.openingIndex = data.openingIndex || 0;
     state.openingBroken = data.openingBroken || false;
