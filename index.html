@@ -1592,6 +1592,7 @@ function getCards() {
   }));
   // 4) opening lines (one card per variation)
   OPENINGS.forEach(o => {
+    if (o.fromBlack) return;
     const side = OPENING_SIDE[o.id] || 'w';
     const variants = (o.branches && o.branches.length) ? o.branches : [{ label: '', desc: '', moves: [] }];
     variants.forEach((b, i) => {
@@ -1888,6 +1889,7 @@ function setTrainPrompt(extra) {
     html = '⚡ <strong>' + card.title + '</strong><br>Du spielst ' + who + ' – finde den Zug.';
   } else {
     html = '🧩 <strong>' + who + ' ist am Zug</strong> – finde den besten Zug.';
+    if (!extra && typeof lessonSituation === 'function') html += lessonSituation(card);
   }
   if (t.isNew && card.topic !== 'Eröffnungen') {
     html += '<br><span style="opacity:0.9;">💡 Neues Thema: <strong>' + card.theme + '</strong><br>' + card.tip + '</span>';
@@ -1973,6 +1975,13 @@ function attemptTrainMove(move) {
       revealTrainSolution(true);
     } else {
       setTrainPrompt('❌ Nicht ganz. 💭 ' + card.tip);
+      if (typeof lessonExplainWrong === 'function') {
+        const tok = t.token, wrongN = t.wrong;
+        const g0 = state.game;
+        lessonExplainWrong(card, g0, move, tok).then(txt => {
+          if (txt && state.train === t && t.token === tok && !t.awaitingNext && t.wrong === wrongN) setTrainPrompt('❌ Nicht ganz.<br>' + txt + '<br>💭 ' + card.tip);
+        }).catch(() => {});
+      }
     }
     return;
   }
@@ -2043,6 +2052,7 @@ function finishTrainCard() {
   if (card.marks && card.marks.length) body += '<br><span style="opacity:0.8;">🔶 Die markierten Felder zeigen die Idee.</span>';
   body += '<br><span style="opacity:0.95;">💡 Merke: ' + card.tip + '</span>' + when;
   if (isMistake) body += '<br><span style="opacity:0.8;">🔁 Aus deiner eigenen Partie.</span>';
+  if (typeof lessonHTML === 'function') { try { body += lessonHTML(card, passed); } catch (e) { /* ignore */ } }
   el.text.innerHTML = body;
   render();
   el.next.textContent = (t.pos + 1 >= t.queue.length) ? 'Fertig ✓' : 'Weiter →';
@@ -3427,6 +3437,17 @@ const OPENINGS = [
     ] }
 ];
 
+// The black repertoire lines (defined with the training cards) also appear in the openings list.
+(function addBlackOpenings() {
+  if (typeof BLACK_LINES === 'undefined') return;
+  BLACK_LINES.forEach(b => {
+    OPENINGS.push({ id: 'bk-' + b.id, name: b.name, desc: b.desc, moves: b.moves.slice(), fromBlack: true });
+    OPENING_SIDE['bk-' + b.id] = 'b';
+  });
+})();
+
+function openingSideOf(o) { return (o && OPENING_SIDE[o.id]) || 'w'; }
+
 function moveStrToRC(str) {
   return { from: algToRC(str.slice(0, 2)), to: algToRC(str.slice(2, 4)) };
 }
@@ -4544,6 +4565,7 @@ function startOpening(openingId) {
   leaveCurrentOpeningLine();
   const opening = OPENINGS.find(o => o.id === openingId);
   state.currentOpeningId = openingId;
+  state.playerColor = openingSideOf(opening);   // defenses are always trained as Black
   resetOpeningProgressState();
   state.openingActiveMoves = opening ? opening.moves.slice() : [];
   state.selected = null;
@@ -4613,13 +4635,23 @@ function sortedOpeningsForReview() {
 function renderOpeningSelect() {
   const el = document.getElementById('openingSelect');
   el.innerHTML = '';
-  sortedOpeningsForReview().forEach(o => {
-    const badge = openingBadge(o.id);
-    const card = document.createElement('button');
-    card.className = 'opening-card';
-    card.innerHTML = `<div class="oc-name"><span>${o.name}</span>${badge ? `<span class="oc-badge ${badge.cls}">${badge.text}</span>` : ''}</div><div class="oc-desc">${o.desc}</div>`;
-    card.addEventListener('click', () => startOpening(o.id));
-    el.appendChild(card);
+  const sorted = sortedOpeningsForReview();
+  [['w', '⚪ Mit Weiß spielen'], ['b', '⚫ Mit Schwarz spielen (Verteidigungen)']].forEach(([side, title]) => {
+    const group = sorted.filter(o => openingSideOf(o) === side);
+    if (!group.length) return;
+    const h = document.createElement('div');
+    h.className = 'branch-title';
+    h.style.cssText = 'margin:10px 0 4px; font-weight:700;';
+    h.textContent = title;
+    el.appendChild(h);
+    group.forEach(o => {
+      const badge = openingBadge(o.id);
+      const card = document.createElement('button');
+      card.className = 'opening-card';
+      card.innerHTML = `<div class="oc-name"><span>${o.name}</span>${badge ? `<span class="oc-badge ${badge.cls}">${badge.text}</span>` : ''}</div><div class="oc-desc">${o.desc}</div>`;
+      card.addEventListener('click', () => startOpening(o.id));
+      el.appendChild(card);
+    });
   });
 }
 
@@ -4950,11 +4982,11 @@ function hideBranchChooser() {
   state.openingBranchChoicePending = false;
 }
 
-function showBranchChooser(branches) {
+function showBranchChooser(branches, own) {
   state.openingBranchChoicePending = true;
   const el = document.getElementById('openingBranchChooser');
   const colorName = state.game.turn === 'w' ? 'Weiß' : 'Schwarz';
-  el.innerHTML = `<div class="branch-title">Wähle eine Fortsetzung für ${colorName}:</div>`;
+  el.innerHTML = own ? `<div class="branch-title">Welche Variante willst du als ${colorName} üben?</div>` : `<div class="branch-title">Wähle eine Fortsetzung für ${colorName}:</div>`;
   branches.forEach(b => {
     const card = document.createElement('button');
     card.className = 'opening-card';
@@ -4998,6 +5030,16 @@ async function resolveOpeningOpponentTurn() {
   if (!opening) return;
   const g = state.game;
 
+  // When the player's own side has to pick a variation (e.g. Black choosing a Sicilian line), ask first.
+  const ownChooser = () => {
+    if (!state.openingBroken && g.turn === state.playerColor && state.openingIndex === opening.moves.length &&
+        opening.branches && opening.branches.length && !state.openingChosenBranchLabel && !state.openingBranchChoicePending) {
+      showBranchChooser(opening.branches, true);
+      return true;
+    }
+    return false;
+  };
+  if (ownChooser()) return;
   while (!state.openingBroken && g.turn !== state.playerColor) {
     if (state.openingIndex === opening.moves.length && opening.branches && opening.branches.length && !state.openingChosenBranchLabel) {
       showBranchChooser(opening.branches);
@@ -5019,6 +5061,7 @@ async function resolveOpeningOpponentTurn() {
     if (!played) break;
     saveGame();
   }
+  if (ownChooser()) { saveGame(); return; }
 
   if (g.turn !== state.playerColor) {
     state.aiThinking = true;
@@ -5140,7 +5183,7 @@ function applyModeUI() {
   const boardExtrasRow = document.getElementById('boardExtrasRow');
   const showingSelector = isOpeningsMode && !showingBoard;
   renderTrainHome();
-  document.getElementById('colorRow').style.display = ((isOpeningsMode && section === 'home') || state.train) ? 'none' : '';
+  document.getElementById('colorRow').style.display = (isOpeningsMode || state.train) ? 'none' : '';
   const hideForSelector = showingSelector ? 'none' : '';
   boardArea.style.display = hideForSelector;
   capturedRow.style.display = hideForSelector;
@@ -6626,7 +6669,7 @@ function rvMoveLabel(game, move) {
 }
 
 // What did the opponent's reply do to us? (game = position after the player's mistake, opponent to move)
-function rvDescribeReply(game, reply, myColor) {
+function rvDescribeReply(game, reply, myColor, soft) {
   const target = game.board[reply.to.r][reply.to.c];
   const piece = game.board[reply.from.r][reply.from.c];
   const snap = snapshot(game);
@@ -6645,6 +6688,7 @@ function rvDescribeReply(game, reply, myColor) {
       : 'Er schlägt dein' + nm + ' auf ' + sqName(reply.to.r, reply.to.c) + ' – und du kannst nicht zurückschlagen: Die Figur war <b>ungeschützt</b>.';
   }
   if (check) return 'Er gibt <b>Schach</b> und gewinnt dabei Zeit oder Material.';
+  if (soft) return 'Damit wehrt er deine Idee ab.';
   return 'Mit ' + (piece ? pieceDe(piece.type, false) : 'der Figur') + ' erzeugt er eine Drohung, die du nicht mehr abwehren kannst.';
 }
 
@@ -6785,6 +6829,240 @@ async function reviewMove(move) {
     rv.wrong++;
     if (rv.wrong >= 2) reviewReveal(); else el.text.innerHTML = '⚠️ Ich kann den Zug gerade nicht prüfen. Versuch den besten Zug aus der Analyse oder tippe auf „Zeig mir den Zug“.';
   }
+}
+</script>
+<script>
+/* ==================== Ausführliche Erklärungen zu den Taktikaufgaben ==================== */
+// Per theme: what the pattern is, how to spot it, how to check it.
+const LESSON_THEORY = {
+  'Matt in 1': ['Schachmatt heißt: Der König steht im Schach und hat keinen Ausweg.', 'Der gegnerische König hat wenige Fluchtfelder, oft weil eigene Figuren oder Bauern daneben stehen.', 'Prüfe jedes Schachgebot. Frage dich dann: Kann der König wegziehen? Kann man die Schach gebende Figur schlagen? Kann man dazwischenziehen? Wenn alle drei Antworten „nein“ sind, ist es Matt.'],
+  'Matt': ['Schachmatt heißt: Der König steht im Schach und hat keinen Ausweg.', 'Der gegnerische König hat wenige Fluchtfelder, oft weil eigene Figuren oder Bauern daneben stehen.', 'Prüfe jedes Schachgebot. Kann der König wegziehen? Kann man die Figur schlagen? Kann man dazwischenziehen? Dreimal „nein“ = Matt.'],
+  'Grundreihenmatt': ['Beim Grundreihenmatt steht der König auf seiner Grundreihe, und die eigenen Bauern davor nehmen ihm alle Fluchtfelder.', 'Achte auf Könige, die hinter drei unbewegten Bauern in der Ecke wohnen, und auf eine offene Linie für deinen Turm oder deine Dame.', 'Frage dich: Wer bewacht die Grundreihe? Wenn keine Figur das Schach abwehren kann, genügt ein Turm oder eine Dame auf der Grundreihe.'],
+  'Matt in 2': ['Bei Matt in 2 brauchst du zuerst einen Zug, der alle Verteidigungen aussichtslos macht, und dann den Mattzug.', 'Der erste Zug ist oft ein Schach, das den König auf ein bestimmtes Feld zwingt, oder ein stiller Zug, der Fluchtfelder nimmt.', 'Suche zuerst alle Schachgebote. Zähle danach die Fluchtfelder des Königs und überlege, welcher Zug sie nimmt. Prüfe immer die beste Antwort des Gegners, nicht nur die erste.'],
+  'Matt in 3': ['Bei Matt in 3 musst du drei Züge im Voraus planen, und der Gegner hat zwei Antworten dazwischen.', 'Meist beginnt die Kombination mit einem Schach oder Opfer, das den König in ein Netz treibt.', 'Gehe zuerst alle Schachgebote durch, dann die Opfer. Prüfe für jede Antwort des Gegners, ob du weiter Matt in 2 hast. Wenn es für alle Antworten klappt, ist der Plan richtig.'],
+  'Erstickungsmatt': ['Beim Erstickungsmatt setzt ein Springer matt, weil der König von seinen eigenen Figuren eingeengt wird und nicht fliehen kann.', 'Der König steht in der Ecke oder am Rand und ist von eigenen Figuren umringt. Ein Springer kann Schach geben, ohne dass man ihn schlagen oder blockieren kann.', 'Oft ist ein Damenopfer der Weg dorthin: Die Dame zwingt den Turm oder König auf ein Feld, auf dem er sich selbst einsperrt. Danach folgt das Springermatt.'],
+  'Kussmatt': ['Beim Kussmatt steht die mattsetzende Dame direkt neben dem König und wird von einer anderen Figur gedeckt.', 'Der König kann die Dame nicht schlagen, weil sie gedeckt ist, und er hat keine anderen Fluchtfelder.', 'Frage dich: Welche Figur deckt das Mattfeld neben dem König? Wenn die Dame dort gedeckt steht und der König nicht ausweichen kann, ist es Matt.'],
+  'Leitermatt': ['Beim Leitermatt setzen zwei Türme (oder Turm und Dame) den König Linie für Linie matt – wie Sprossen einer Leiter.', 'Zwei schwere Figuren stehen auf benachbarten Linien, der König steht am Rand.', 'Ein Turm gibt Schach und sperrt eine Linie ab, der zweite Turm gibt auf der nächsten Linie Schach. Der König kann nicht mehr ausweichen, und die Türme schützen sich gegenseitig.'],
+  'Gabel': ['Eine Gabel greift mit einer einzigen Figur zwei oder mehr Ziele gleichzeitig an. Der Gegner kann nur eines retten.', 'Suche Felder, von denen deine Figur zwei wertvolle oder ungeschützte Figuren (oder den König) gleichzeitig angreift. Springer sind besonders gefährlich, weil sie von den Zielen aus nicht angegriffen werden.', 'Frage dich: Welche gegnerischen Figuren stehen ungeschützt oder wertvoller als meine Gabelfigur? Von welchem Feld aus treffe ich zwei davon? Ist das Gabelfeld sicher, kann man die Figur dort nicht schlagen?'],
+  'Doppelangriff': ['Ein Doppelangriff ist ein Zug mit zwei Drohungen. Der Gegner kann nur eine abwehren.', 'Suche Züge, die gleichzeitig Schach geben und etwas anderes angreifen, oder zwei Figuren auf einmal bedrohen.', 'Prüfe, ob eine Drohung ein Schach ist. Das ist am stärksten, weil der Gegner sofort reagieren muss.'],
+  'Spieß': ['Beim Spieß greifst du eine wertvolle Figur an. Wenn sie ausweicht, fällt die Figur dahinter.', 'Zwei gegnerische Figuren stehen auf einer Linie hintereinander, die wertvollere vorn (oft der König oder die Dame). Dein Läufer, Turm oder deine Dame steht auf derselben Linie.', 'Greife die vordere Figur an und beobachte: Muss sie ausweichen, ist die hintere Figur ungeschützt? Wenn ja, gewinnst du sie.'],
+  'Fesselung': ['Bei einer Fesselung darf eine Figur nicht ziehen, weil sonst etwas Wertvolleres dahinter angegriffen würde. Bei einer absoluten Fesselung ist das der König.', 'Eine gegnerische Figur steht genau zwischen deiner Linienfigur (Läufer, Turm, Dame) und dem König oder einer wertvollen Figur.', 'Greife die gefesselte Figur ein weiteres Mal an, zum Beispiel mit einem Bauern. Sie kann nicht weglaufen und ist oft nur mit einer Figur gedeckt. So gewinnst du sie.'],
+  'Abzug': ['Beim Abzug gibt eine Figur durch ihren Wegzug die Linie für eine dahinter stehende frei. So entsteht oft ein Schach und gleichzeitig eine zweite Drohung.', 'Zwei deiner Figuren stehen hintereinander auf einer Linie zum gegnerischen König. Die vordere Figur kann mit Gewinn irgendwohin ziehen.', 'Frage dich: Wohin kann die vordere Figur ziehen, damit sie selbst etwas angreift? Der Gegner muss auf das Schach der hinteren Figur reagieren und kann die Drohung der vorderen nicht abwehren.'],
+  'Doppelschach': ['Beim Doppelschach geben zwei Figuren gleichzeitig Schach. Man kann es weder schlagen noch blockieren: Der König muss ziehen.', 'Oft entsteht es durch einen Abzug: Die Figur zieht weg und gibt Schach, und die dahinter stehende Figur gibt ebenfalls Schach.', 'Wenn der König nur ein oder zwei Felder hat, ist ein Doppelschach oft der Weg zum Matt.'],
+  'Ungedeckte Figur': ['Eine ungedeckte Figur wird von keiner anderen Figur geschützt. Wer sie schlägt, verliert nichts zurück.', 'Prüfe vor jedem Zug: Welche gegnerischen Figuren werden nicht gedeckt? Welche meiner Figuren sind ungedeckt?', 'Zähle Angreifer und Verteidiger. Wenn eine Figur mehr Angreifer als Verteidiger hat oder ungedeckt steht, ist sie Beute.'],
+  'Umwandlung': ['Ein Bauer, der die letzte Reihe erreicht, wird zu einer Figur, meist zur Dame. Das ist oft die Entscheidung der Partie.', 'Ein Bauer steht auf der 7. Reihe (für Weiß) oder der 2. Reihe (für Schwarz), und das Umwandlungsfeld ist frei oder schlecht bewacht.', 'Frage dich: Wer bewacht das Umwandlungsfeld? Kann ich dort wegräumen oder ablenken? Manchmal ist auch eine Springer-Umwandlung stärker, wenn sie Schach gibt.'],
+  'Ablenkung': ['Bei der Ablenkung zwingst du eine gegnerische Figur, ihren wichtigen Posten zu verlassen, zum Beispiel durch ein Opfer.', 'Eine gegnerische Figur schützt eine andere Figur oder ein Mattfeld. Wenn sie weggelockt wird, fällt das Ziel.', 'Frage dich: Wer deckt das Ziel? Kann ich diese Figur mit einem Schach, einer Schlagdrohung oder einem Opfer wegziehen?'],
+  'Opfer': ['Ein Opfer gibt Material ab, um einen größeren Vorteil zu erzielen, zum Beispiel Matt oder mehr Material.', 'Der gegnerische König ist schwach gedeckt, oder du siehst einen Gewinn nach der Annahme des Opfers.', 'Rechne die Zugfolge zu Ende. Ein Opfer ist nur gut, wenn der Gegner nach der besten Antwort schlechter steht als vorher.'],
+  'Kombination': ['Eine Kombination ist eine Folge forcierter Züge (Schach, Schlagen, Drohungen), an deren Ende ein Vorteil steht.', 'Meist gibt es ein schwaches Ziel (König, ungedeckte Figur, Grundreihe) und eine Figur, die es angreifen kann.', 'Gehe die forcierten Züge der Reihe nach durch: Schach, Schlagen, Drohung. Rechne jede Antwort des Gegners und prüfe, ob du am Ende Material oder ein Matt gewinnst.'],
+  'Material gewinnen': ['Material gewinnen heißt, dem Gegner eine Figur oder einen Bauern ohne Gegenleistung wegzunehmen.', 'Suche ungedeckte Figuren, Gabeln, Fesselungen und Drohungen, auf die der Gegner nicht reagieren kann.', 'Prüfe vor jedem Zug: Schach, Schlagen, Drohen – für dich und für den Gegner.'],
+  'Bauernendspiel': ['Im Bauernendspiel zählt jedes Tempo. Der König ist hier eine starke Figur.', 'Es stehen nur Könige und Bauern auf dem Brett. Wer seinen König zuerst an die richtigen Felder bringt, gewinnt.', 'Zähle: Wie viele Züge braucht der Bauer zur Umwandlung? Wie viele braucht mein König, um ihn aufzuhalten oder zu unterstützen?'],
+  'König vor den Bauern': ['Im Endspiel gehört der König vor den Bauern. Dann kontrolliert er die Umwandlungsfelder.', 'Der Bauer steht auf der 6. Reihe oder weiter und dein König ist noch hinten. Der König muss vor den Bauern, um die Felder davor zu sichern.', 'Bringe den König vor den Bauern, zum Beispiel auf die Linie davor. Der Gegner muss dann ausweichen.'],
+  'Opposition': ['Opposition: Die Könige stehen sich mit einem Feld Abstand gegenüber. Wer am Zug ist, muss ausweichen.', 'Beide Könige stehen auf derselben Linie oder Reihe, ein Feld dazwischen. Der Spieler, der nicht am Zug ist, hat die Opposition.', 'Wenn du die Opposition hast, kommt dein König weiter vor, und der Gegner muss zurückweichen. So gewinnst du das Endspiel.'],
+  'Bauernrennen': ['Beim Bauernrennen laufen beide Seiten zur Umwandlung. Wer zuerst eine Dame hat, gewinnt oft.', 'Zähle die Züge: Wie viele Schritte braucht mein Bauer, wie viele der gegnerische?', 'Prüfe, ob dein König den gegnerischen Bauern noch einholen kann (Quadratregel). Wenn ja, brauchst du nicht zu laufen, wenn nein, laufe!'],
+  'Falle': ['Eine Eröffnungsfalle bringt den Gegner mit einem verlockenden Zug in Schwierigkeiten.', 'Achte auf Züge, die zu gut aussehen, etwa ein ungedeckter Bauer oder eine freie Figur.', 'Frage dich vor jedem Zug: Was passiert, wenn der Gegner genau diesen Zug erwartet hat?']
+};
+const LESSON_GOAL = {
+  'Matt in 1': 'Setze in einem Zug schachmatt.', 'Matt': 'Setze in einem Zug schachmatt.', 'Grundreihenmatt': 'Setze auf der Grundreihe matt.',
+  'Matt in 2': 'Setze in zwei Zügen matt, egal wie der Gegner antwortet.', 'Matt in 3': 'Setze in drei Zügen matt, egal wie der Gegner antwortet.',
+  'Erstickungsmatt': 'Setze mit dem Springer matt.', 'Kussmatt': 'Setze mit der Dame matt.', 'Leitermatt': 'Setze mit den schweren Figuren matt.',
+  'Gabel': 'Greife zwei Ziele gleichzeitig an.', 'Doppelangriff': 'Greife zwei Ziele gleichzeitig an.', 'Spieß': 'Greife die vordere Figur an, damit die dahinter fällt.',
+  'Fesselung': 'Nutze die Fesselung aus und gewinne Material.', 'Abzug': 'Gewinne Material oder setze matt mit einem Abzug.',
+  'Doppelschach': 'Nutze das Doppelschach.', 'Ungedeckte Figur': 'Gewinne die ungedeckte Figur.', 'Umwandlung': 'Bringe den Bauern zur Umwandlung.',
+  'Ablenkung': 'Locke die Verteidigerfigur weg.', 'Opfer': 'Opfere Material, um mehr zu gewinnen.', 'Kombination': 'Finde die Zugfolge, die zum Gewinn führt.',
+  'Material gewinnen': 'Gewinne Material.', 'Bauernendspiel': 'Gewinne das Endspiel (oder halte das Remis).', 'König vor den Bauern': 'Bringe deinen König auf das richtige Feld.',
+  'Opposition': 'Nutze die Opposition.', 'Bauernrennen': 'Gewinne das Rennen zur Umwandlung.', 'Falle': 'Finde den Zug und nutze die Falle.'
+};
+const LESSON_VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
+
+function lessonSupported(card) {
+  return !!card && !card.review && !card.stuck && !card.mistake && card.topic !== 'Eröffnungen' && (card.pieces || card.setup) && card.line && card.line.length;
+}
+function lessonMaterial(g, color) {
+  let m = 0;
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) { const p = g.board[r][c]; if (p) m += (p.color === color ? 1 : -1) * (LESSON_VAL[p.type] || 0); }
+  return m;
+}
+function lessonFindMove(g, uci) {
+  const rc = moveStrToRC(uci);
+  return g.legalMoves(g.turn).find(m => m.from.r === rc.from.r && m.from.c === rc.from.c && m.to.r === rc.to.r && m.to.c === rc.to.c);
+}
+function lessonPieceList(g, color) {
+  const cnt = {};
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) { const p = g.board[r][c]; if (p && p.color === color) cnt[p.type] = (cnt[p.type] || 0) + 1; }
+  const order = ['k', 'q', 'r', 'b', 'n', 'p'];
+  const names = { k: 'König', q: 'Dame', r: 'Turm', b: 'Läufer', n: 'Springer', p: 'Bauer' };
+  const plural = { k: 'Könige', q: 'Damen', r: 'Türme', b: 'Läufer', n: 'Springer', p: 'Bauern' };
+  return order.filter(k => cnt[k]).map(k => (cnt[k] > 1 ? cnt[k] + ' ' + plural[k] : names[k])).join(', ');
+}
+// "Ausgangslage" line shown with the task: who has what, and what the goal is.
+function lessonSituation(card) {
+  if (!lessonSupported(card)) return '';
+  const g = buildCardGame(card);
+  const me = card.side, opp = me === 'w' ? 'b' : 'w';
+  const mat = lessonMaterial(g, me);
+  const pts = n => (n === 1 ? '1 Punkt' : n + ' Punkte');
+  const matTxt = mat === 0 ? 'Material ausgeglichen' : (mat > 0 ? 'du hast ' + pts(mat) + ' Materialvorsprung' : 'du liegst ' + pts(-mat) + ' Material zurück');
+  return '<br><span style="opacity:0.9;">🧭 Ausgangslage: <b>Du</b>: ' + lessonPieceList(g, me) + ' · <b>Gegner</b>: ' + lessonPieceList(g, opp) + ' (' + matTxt + ').' +
+    (LESSON_GOAL[card.theme] ? '<br>🎯 Ziel: ' + LESSON_GOAL[card.theme] : '') + '</span>';
+}
+
+function lessonSanDE(san) {
+  if (!san) return san;
+  const map = { N: 'S', B: 'L', R: 'T', Q: 'D' };
+  let s = san;
+  if (map[s[0]]) s = map[s[0]] + s.slice(1);
+  return s.replace(/=([NBRQ])/, (m, p) => '=' + map[p]);
+}
+function lessonJoin(arr) { return arr.length > 1 ? arr.slice(0, -1).join(', ') + ' und ' + arr[arr.length - 1] : arr.join(''); }
+// Continues the solution with the moves written in card.variation (German SAN).
+function lessonVariationMoves(card, g, consumed) {
+  if (!card.variation) return [];
+  const toks = card.variation.split(/\s+/).filter(Boolean).slice(consumed);
+  const norm = x => x.replace(/[+#!?]/g, '');
+  const en = x => { const m = { S: 'N', L: 'B', T: 'R', D: 'Q' }; let y = x; if (m[y[0]]) y = m[y[0]] + y.slice(1); return y.replace(/=([SLTD])/, (q, p) => '=' + m[p]); };
+  const out = [];
+  const sim = buildCardGame(card);
+  card.line.forEach(u => { const f = lessonFindMove(sim, u); if (f) sim.move({ from: f.from, to: f.to, castle: f.castle, promoteTo: u.length > 4 ? u[4] : (f.promoteTo || 'q') }); });
+  for (const tk of toks) {
+    const want = norm(en(tk));
+    let hit = null;
+    for (const m of sim.legalMoves(sim.turn)) {
+      const pc = sim.board[m.from.r][m.from.c];
+      const sn = sim.toSAN(m, pc);
+      if (norm(sn) === want) { hit = m; break; }
+    }
+    if (!hit) break;
+    const uci = sqName(hit.from.r, hit.from.c) + sqName(hit.to.r, hit.to.c) + (hit.promoteTo ? hit.promoteTo : '');
+    out.push(uci);
+    sim.move({ from: hit.from, to: hit.to, castle: hit.castle, promoteTo: hit.promoteTo || 'q' });
+  }
+  return out;
+}
+
+// Describes what a move does (after it has been played on g).
+function lessonEffects(g, f, piece, target, moverColor) {
+  const out = [];
+  const enemy = moverColor === 'w' ? 'b' : 'w';
+  if (target) out.push('schlägt ' + (target.type === 'q' ? 'die ' : 'den ') + pieceDe(target.type, false) + ' auf ' + sqName(f.to.r, f.to.c));
+  if (piece && piece.type === 'p' && (f.to.r === 0 || f.to.r === 7)) out.push('wandelt auf ' + sqName(f.to.r, f.to.c) + ' um');
+  const status = g.gameStatus();
+  if (status === 'checkmate') out.push('setzt <b>matt</b>');
+  else if (g.inCheck(g.turn)) out.push('gibt <b>Schach</b>');
+  // what does the moved piece attack now?
+  try {
+    const mv = g.pseudoMoves(f.to.r, f.to.c);
+    const seen = {};
+    const targets = [];
+    mv.forEach(m => {
+      const p = g.board[m.to.r][m.to.c];
+      const key = m.to.r + ',' + m.to.c;
+      if (!p || p.color !== enemy || p.type === 'k' || seen[key]) return;
+      if (target && m.to.r === f.to.r && m.to.c === f.to.c) return;
+      seen[key] = 1;
+      const defended = g.isSquareAttacked(m.to.r, m.to.c, enemy);
+      if (!defended || (LESSON_VAL[p.type] >= LESSON_VAL[piece.type] && LESSON_VAL[p.type] >= 3)) targets.push({ p, sq: sqName(m.to.r, m.to.c), und: !defended });
+    });
+    if (targets.length >= 2 || (targets.length === 1 && g.inCheck(g.turn))) {
+      out.push('greift gleichzeitig ' + targets.map(t => (t.p.type === 'q' ? 'die ' : 'den ') + pieceDe(t.p.type, false) + ' ' + t.sq + (t.und ? ' (ungedeckt)' : '')).join(' und ') + ' an');
+    } else if (targets.length === 1 && !out.length) {
+      out.push('greift ' + (targets[0].p.type === 'q' ? 'die ' : 'den ') + pieceDe(targets[0].p.type, false) + ' ' + targets[0].sq + (targets[0].und ? ' (ungedeckt)' : '') + ' an');
+    }
+  } catch (e) { /* ignore */ }
+  return out;
+}
+
+// Step-by-step walkthrough of the solution line.
+function lessonWalk(card) {
+  if (!lessonSupported(card)) return null;
+  const g = buildCardGame(card);
+  const me = card.side;
+  const startMat = lessonMaterial(g, me);
+  const steps = [];
+  let wasCheck = g.inCheck(g.turn);
+  let moves = card.line.slice();
+  try { moves = moves.concat(lessonVariationMoves(card, g, card.line.length)); } catch (e) { /* ignore */ }
+  for (let i = 0; i < moves.length; i++) {
+    const uci = moves[i];
+    const f = lessonFindMove(g, uci);
+    if (!f) break;
+    const mover = g.turn;
+    const piece = g.board[f.from.r][f.from.c];
+    const target = g.board[f.to.r][f.to.c];
+    g.move({ from: f.from, to: f.to, castle: f.castle, promoteTo: uci.length > 4 ? uci[4] : (f.promoteTo || 'q') });
+    const san = lessonSanDE((g.history[g.history.length - 1] || {}).san || (pieceDe(piece.type, false) + ' ' + sqName(f.to.r, f.to.c)));
+    const eff = lessonEffects(g, f, piece, target, mover);
+    if (!eff.length) eff.push('zieht ' + (piece.type === 'q' ? 'die ' : 'den ') + pieceDe(piece.type, false) + ' nach ' + sqName(f.to.r, f.to.c));
+    let txt = (mover === me ? '<b>Du spielst ' + san + '</b>' : '<b>Der Gegner antwortet ' + san + '</b>');
+    if (mover !== me && wasCheck) txt += ' (er muss auf das Schach reagieren)';
+    txt += eff.length ? ': ' + lessonJoin(eff) : '';
+    txt += '.';
+    steps.push(txt);
+    wasCheck = g.inCheck(g.turn);
+  }
+  const endMat = lessonMaterial(g, me);
+  const status = g.gameStatus();
+  let result;
+  if (status === 'checkmate') result = 'Am Ende steht das <b>Schachmatt</b>.';
+  else if (endMat - startMat >= 1) result = 'Am Ende hast du Material im Wert von <b>' + (endMat - startMat) + ' Bauern</b> gewonnen.';
+  else result = '';
+  return { steps, result };
+}
+
+function lessonHTML(card, passed) {
+  if (!lessonSupported(card)) return '';
+  const th = LESSON_THEORY[card.theme] || LESSON_THEORY[card.category];
+  const walk = lessonWalk(card);
+  if (!th && !walk) return '';
+  let h = '<details open class="lesson" style="margin-top:8px;"><summary style="cursor:pointer; font-weight:700;">📘 Ausführlich erklärt</summary>';
+  if (walk && walk.steps.length) {
+    h += '<div style="margin-top:6px;">▶ <b>Schritt für Schritt</b><ol style="margin:4px 0 4px 18px; padding:0;">' + walk.steps.map(s => '<li style="margin:2px 0;">' + s + '</li>').join('') + '</ol>' + (walk.result ? walk.result : '') + '</div>';
+  }
+  if (th && th[0]) {
+    h += '<div style="margin-top:6px;">🧩 <b>Das Muster:</b> ' + th[0] + '</div>' +
+      '<div style="margin-top:4px;">🔎 <b>Woran du es erkennst:</b> ' + th[1] + '</div>' +
+      '<div style="margin-top:4px;">✅ <b>So gehst du vor:</b> ' + th[2] + '</div>';
+  }
+  h += '</details>';
+  return h;
+}
+
+// What happens after the wrong move the player just tried? (engine-based, best effort)
+async function lessonExplainWrong(card, g0, move, token) {
+  const t = state.train;
+  if (!t || t.token !== token || !lessonSupported(card)) return null;
+  const g = g0;
+  const f = g.legalMoves(g.turn).find(m => m.from.r === move.from.r && m.from.c === move.from.c && m.to.r === move.to.r && m.to.c === move.to.c);
+  if (!f) return null;
+  const me = g.turn;
+  const snap = snapshot(g);
+  const piece = g.board[f.from.r][f.from.c];
+  const mine = (piece ? pieceDe(piece.type, false) + ' ' : '') + sqName(f.from.r, f.from.c) + '–' + sqName(f.to.r, f.to.c);
+  g.move({ from: f.from, to: f.to, castle: f.castle, promoteTo: move.promoteTo || f.promoteTo || 'q' });
+  const fen = g.toFEN(false);
+  const status = g.gameStatus();
+  restore(g, snap);
+  if (status === 'checkmate') return null;
+  const stub = { toFEN: () => fen, chess960: false };
+  const list = await stuckAnalyse(stub, 1, 350);
+  if (!list || !list[0] || list[0].move == null) return null;
+  const sc = list[0].score;                    // opponent's view after my move
+  // reconstruct the position after my move on a scratch game to describe the reply
+  const scratch = buildCardGame(card);
+  const f2 = scratch.legalMoves(scratch.turn).find(m => m.from.r === f.from.r && m.from.c === f.from.c && m.to.r === f.to.r && m.to.c === f.to.c);
+  if (!f2) return null;
+  scratch.move({ from: f2.from, to: f2.to, castle: f2.castle, promoteTo: move.promoteTo || f2.promoteTo || 'q' });
+  const rep = moveStrToRC(list[0].move);
+  const reply = { from: rep.from, to: rep.to, promoteTo: list[0].move.length > 4 ? list[0].move[4] : null };
+  let desc;
+  try { desc = rvDescribeReply(scratch, reply, me, true); } catch (e) { desc = ''; }
+  const rp = scratch.board[rep.from.r][rep.from.c];
+  const repTxt = (rp ? pieceDe(rp.type, false) + ' ' : '') + sqName(rep.from.r, rep.from.c) + '–' + sqName(rep.to.r, rep.to.c);
+  let verdict;
+  if (sc >= 90000) verdict = 'Das führt zu Matt gegen dich.';
+  else if (sc >= 200) verdict = 'Damit steht der Gegner danach klar besser.';
+  else if (sc <= -200) verdict = 'Dein Zug ist nicht schlecht, aber es gibt einen noch stärkeren.';
+  else verdict = 'Damit gewinnst du nichts – der gesuchte Zug ist stärker.';
+  return '🔍 Nach <b>' + mine + '</b> kann der Gegner <b>' + repTxt + '</b> spielen. ' + desc + ' ' + verdict;
 }
 </script>
 <script>
