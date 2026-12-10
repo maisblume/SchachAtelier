@@ -165,6 +165,13 @@ body.theme-960 .train-go.done { background: transparent; color: inherit; }
   opacity: 0.5;
 }
 .diff-btn.active { opacity: 1; }
+.plan-panel { background: rgba(0,0,0,0.18); border: 2px solid rgba(255,255,255,0.15); border-radius: 12px; padding: 8px 10px; margin: 8px 0; font-size: 14px; line-height: 1.4; }
+.plan-title { font-weight: 700; margin-bottom: 4px; }
+.plan-row { border-top: 1px solid rgba(255,255,255,0.12); padding: 4px 0; }
+.plan-row summary { cursor: pointer; font-weight: 600; }
+.plan-sum { font-weight: 400; opacity: 0.85; font-size: 12px; display: block; margin-left: 22px; }
+.plan-body { padding: 4px 0 4px 6px; }
+.plan-btn { font: inherit; font-size: 13px; padding: 6px 10px; border-radius: 8px; border: 2px solid rgba(255,255,255,0.25); background: rgba(255,255,255,0.08); color: inherit; cursor: pointer; }
 
 /* ---- Board ---- */
 .board-row { display: flex; gap: 8px; align-items: stretch; margin-bottom: 4px; }
@@ -461,6 +468,7 @@ body.theme-960 .pos960-input input { background: #23255a; color: #eef0ff; }
   <div class="diff-row" id="coachRow">
     <button class="diff-btn" data-coach="suggest">💡 Zugvorschlag</button>
     <button class="diff-btn" data-coach="evaluate">📈 Zugbewertung</button>
+    <button class="diff-btn" id="planHelpBtn">🧭 Mittelspiel-Hilfe</button>
   </div>
 
   <div class="coach-tip" id="coachSuggestionBox"></div>
@@ -602,6 +610,8 @@ body.theme-960 .pos960-input input { background: #23255a; color: #eef0ff; }
     <button class="btn secondary" id="statsBtn">📊</button>
     <button class="btn secondary" id="mistakesBtn" title="Nachbesprechung dieser Partie">🎓</button>
   </div>
+
+  <div class="plan-panel" id="planPanel" style="display:none;"></div>
 
   <div class="controls" id="gameEndRow" style="display:none;">
     <button class="btn secondary" id="resignBtn">🏳️ Aufgeben</button>
@@ -5243,6 +5253,8 @@ function _renderCore() {
   let ideaSet = null;
   if (state.train && state.train.awaitingNext && state.train.card && state.train.card.marks && state.train.card.marks.length) {
     ideaSet = new Set(state.train.card.marks.map(m => { const rc = algToRC(m); return rc.r + '-' + rc.c; }));
+  } else if (!state.train && state.planMarks && state.planMarks.length) {
+    ideaSet = new Set(state.planMarks.map(m => { const rc = algToRC(m); return rc.r + '-' + rc.c; }));
   }
   const lastMoveForDisplay = reviewing
     ? (state.reviewIndex > 0 ? { from: liveGame.history[state.reviewIndex - 1].from, to: liveGame.history[state.reviewIndex - 1].to } : null)
@@ -5382,6 +5394,7 @@ function renderStatus() {
   const g = state.game;
   const bar = document.getElementById('statusBar');
   updateGameEndRow();
+  if (typeof updatePlanPanel === 'function') updatePlanPanel();
   if (state.endNote && ['classic', '960', 'blitz'].includes(state.mode)) { bar.textContent = state.endNote; return; }
   if (state.aiThinking) { bar.textContent = 'Der Gegner denkt nach …'; return; }
   const status = g.gameStatus();
@@ -7064,6 +7077,438 @@ async function lessonExplainWrong(card, g0, move, token) {
   else verdict = 'Damit gewinnst du nichts – der gesuchte Zug ist stärker.';
   return '🔍 Nach <b>' + mine + '</b> kann der Gegner <b>' + repTxt + '</b> spielen. ' + desc + ' ' + verdict;
 }
+</script>
+<script>
+/* ==================== Mittelspiel-Hilfe ==================== */
+const PLAN_KEY = 'schach_app_planhelp_v1';
+const PLAN_VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
+const planState = { on: false, key: '', shown: '', result: null, marks: [], openKey: null, idea: false, check: null, checkBusy: false };
+try { planState.on = localStorage.getItem(PLAN_KEY) === '1'; } catch (e) { /* ignore */ }
+
+function planOther(c) { return c === 'w' ? 'b' : 'w'; }
+function planPieces(g, color) {
+  const out = [];
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) { const p = g.board[r][c]; if (p && (!color || p.color === color)) out.push({ type: p.type, color: p.color, r, c }); }
+  return out;
+}
+// pieces of byColor that attack square (r,c); the square may be occupied by either colour
+function planAttackers(g, r, c, byColor) {
+  const res = [];
+  planPieces(g, byColor).forEach(p => {
+    if (p.r === r && p.c === c) return;
+    let mv;
+    try { mv = g.pseudoMoves(p.r, p.c); } catch (e) { return; }
+    if (mv.some(m => m.to.r === r && m.to.c === c && (p.type !== 'p' || m.from.c !== m.to.c))) res.push(p);
+  });
+  return res;
+}
+function planDefenders(g, r, c, color) {
+  const saved = g.board[r][c];
+  g.board[r][c] = { type: 'p', color: planOther(color) };       // dummy enemy so that own pieces "capture" it
+  const res = planAttackers(g, r, c, color);
+  g.board[r][c] = saved;
+  return res;
+}
+function planName(type, acc) { return (type === 'q' ? 'die ' : (acc ? 'den ' : 'der ')) + pieceDe(type, false); }
+function planArt(type) { return type === 'q' ? 'Dame' : pieceDe(type, false); }
+function planSq(r, c) { return sqName(r, c); }
+
+// ---- 1. what threatens me
+function planThreats(g, me) {
+  const enemy = planOther(me);
+  const items = [];
+  planPieces(g, me).forEach(p => {
+    if (p.type === 'k') return;
+    const att = planAttackers(g, p.r, p.c, enemy);
+    if (!att.length) return;
+    const def = planDefenders(g, p.r, p.c, me);
+    const minAtt = Math.min.apply(null, att.map(a => PLAN_VAL[a.type]));
+    if (!def.length) items.push({ sq: planSq(p.r, p.c), type: p.type, why: 'ungedeckt', by: att[0] });
+    else if (minAtt < PLAN_VAL[p.type]) items.push({ sq: planSq(p.r, p.c), type: p.type, why: 'wird von einer weniger wertvollen Figur angegriffen', by: att.find(a => PLAN_VAL[a.type] === minAtt) });
+  });
+  // enemy moves that would hurt next: checks and forks
+  const next = [];
+  let eMoves = [];
+  try { eMoves = g.legalMoves(enemy); } catch (e) { eMoves = []; }
+  const seenTo = {};
+  eMoves.forEach(m => {
+    const piece = g.board[m.from.r][m.from.c];
+    if (!piece) return;
+    const san = (typeof lessonSanDE === 'function') ? lessonSanDE(g.toSAN(m, piece)) : '';
+    const snap = snapshot(g); const hist = g.history.slice();
+    try {
+      g.move({ from: m.from, to: m.to, castle: m.castle, promoteTo: m.promoteTo || 'q' });
+      const targets = [];
+      g.pseudoMoves(m.to.r, m.to.c).forEach(mm => {
+        const t = g.board[mm.to.r][mm.to.c];
+        if (!t || t.color !== me || t.type === 'k') return;
+        const def = planDefenders(g, mm.to.r, mm.to.c, me);
+        if (!def.length || PLAN_VAL[t.type] > PLAN_VAL[piece.type]) targets.push({ t, sq: planSq(mm.to.r, mm.to.c), und: !def.length });
+      });
+      const att = planAttackers(g, m.to.r, m.to.c, me);
+      const defE = planDefenders(g, m.to.r, m.to.c, enemy);
+      const safe = !att.length || (defE.length > 0 && Math.min.apply(null, att.map(a => PLAN_VAL[a.type])) >= PLAN_VAL[piece.type]);
+      const givesCheck = g.inCheck(me);
+      if (safe && targets.length >= 2 && !seenTo[san]) { seenTo[san] = 1; next.push({ san, text: 'Gabel-Gefahr: ' + san + ' würde ' + targets.slice(0, 2).map(x => planName(x.t.type, true) + ' ' + x.sq).join(' und ') + ' gleichzeitig angreifen.', sq: planSq(m.to.r, m.to.c) }); }
+      else if (safe && givesCheck && targets.length >= 1 && !seenTo[san]) { seenTo[san] = 1; next.push({ san, text: 'Schach mit Gewinn: ' + san + ' gibt Schach und greift ' + planName(targets[0].t.type, true) + ' ' + targets[0].sq + ' an.', sq: planSq(m.to.r, m.to.c) }); }
+    } catch (e) { /* ignore */ }
+    restore(g, snap); g.history = hist;
+  });
+  return { hanging: items, next: next.slice(0, 2), inCheck: g.inCheck(me) };
+}
+
+// ---- 2. what can I attack
+function planWeakEnemy(g, me) {
+  const enemy = planOther(me);
+  const out = [];
+  planPieces(g, enemy).forEach(p => {
+    if (p.type === 'k') return;
+    const att = planAttackers(g, p.r, p.c, me);
+    const def = planDefenders(g, p.r, p.c, enemy);
+    if (!def.length) out.push({ sq: planSq(p.r, p.c), type: p.type, why: att.length ? 'ungedeckt und angegriffen' : 'ungedeckt' });
+    else if (att.length && Math.min.apply(null, att.map(a => PLAN_VAL[a.type])) < PLAN_VAL[p.type]) out.push({ sq: planSq(p.r, p.c), type: p.type, why: 'von einer billigeren Figur angegriffen' });
+  });
+  return out.filter(x => x.type !== 'p' || x.why !== 'ungedeckt').slice(0, 4).concat(out.filter(x => x.type === 'p' && x.why === 'ungedeckt').slice(0, 1));
+}
+function planIdeas(g, me) {
+  const enemy = planOther(me);
+  const res = [];
+  let moves = [];
+  try { moves = g.legalMoves(me); } catch (e) { return res; }
+  moves.forEach(m => {
+    const piece = g.board[m.from.r][m.from.c];
+    const target = g.board[m.to.r][m.to.c];
+    if (!piece) return;
+    const san = lessonSanDE(g.toSAN(m, piece));
+    const snap = snapshot(g); const hist = g.history.slice();
+    try {
+      g.move({ from: m.from, to: m.to, castle: m.castle, promoteTo: m.promoteTo || 'q' });
+      const status = g.gameStatus();
+      const check = g.inCheck(enemy);
+      const att = planAttackers(g, m.to.r, m.to.c, enemy);
+      const def = planDefenders(g, m.to.r, m.to.c, me);
+      const safe = !att.length || (def.length > 0 && Math.min.apply(null, att.map(a => PLAN_VAL[a.type])) >= PLAN_VAL[piece.type]);
+      const targets = [];
+      g.pseudoMoves(m.to.r, m.to.c).forEach(mm => {
+        const t = g.board[mm.to.r][mm.to.c];
+        if (!t || t.color !== enemy || t.type === 'k') return;
+        const d = planDefenders(g, mm.to.r, mm.to.c, enemy);
+        if (!d.length || PLAN_VAL[t.type] > PLAN_VAL[piece.type]) targets.push({ t, sq: planSq(mm.to.r, mm.to.c), und: !d.length });
+      });
+      let score = 0, text = '';
+      if (status === 'checkmate') { score = 1000; text = 'setzt <b>matt</b>.'; }
+      else if (target && safe && (PLAN_VAL[target.type] >= 2 || !att.length)) {
+        score = PLAN_VAL[target.type] * 10 + (att.length ? 0 : 5);
+        text = 'schlägt ' + planName(target.type, true) + ' auf ' + planSq(m.to.r, m.to.c) + (att.length ? ' (gedeckt getauscht, du bleibst im Plus)' : ' – er steht ungedeckt, du verlierst nichts zurück') + '.';
+      } else if (safe && targets.length >= 2) {
+        score = 20 + PLAN_VAL[targets[0].t.type] + PLAN_VAL[targets[1].t.type];
+        text = 'greift gleichzeitig ' + planName(targets[0].t.type, true) + ' ' + targets[0].sq + (targets[0].und ? ' (ungedeckt)' : '') + ' und ' + planName(targets[1].t.type, true) + ' ' + targets[1].sq + (targets[1].und ? ' (ungedeckt)' : '') + ' an – der Gegner kann nur eine retten.';
+      } else if (safe && check && targets.length >= 1) {
+        score = 25;
+        text = 'gibt Schach und greift dabei ' + planName(targets[0].t.type, true) + ' ' + targets[0].sq + ' an.';
+      }
+      if (score > 0) res.push({ san, score, text, from: planSq(m.from.r, m.from.c), to: planSq(m.to.r, m.to.c) });
+    } catch (e) { /* ignore */ }
+    restore(g, snap); g.history = hist;
+  });
+  res.sort((a, b) => b.score - a.score);
+  return res.slice(0, 2);
+}
+
+// ---- 3. my worst piece
+function planPieceInfo(g, me) {
+  const home = me === 'w' ? 7 : 0;
+  const plies = g.history.length;
+  const list = [];
+  planPieces(g, me).forEach(p => {
+    if (p.type === 'k' || p.type === 'p') return;
+    let mob = 0;
+    try { mob = g.pseudoMoves(p.r, p.c).length; } catch (e) { /* ignore */ }
+    let prio = 0, why = '';
+    if ((p.type === 'n' || p.type === 'b') && p.r === home && plies < 40) { prio = 100; why = 'steht noch auf der Grundreihe – sie ist noch nicht entwickelt'; }
+    else if (p.type === 'b' && mob <= 3) { prio = 80 - mob; why = 'hat nur ' + mob + ' Feld' + (mob === 1 ? '' : 'er') + ' – eigene Bauern sperren sie'; }
+    else if (p.type === 'n' && (p.c === 0 || p.c === 7)) { prio = 70; why = 'steht am Rand und kontrolliert wenig'; }
+    else if (p.type === 'n' && mob <= 3) { prio = 60; why = 'hat kaum Sprungfelder (' + mob + ')'; }
+    else if (p.type === 'r') {
+      let own = 0, opp = 0;
+      for (let r = 0; r < 8; r++) { const q = g.board[r][p.c]; if (q && q.type === 'p') { if (q.color === me) own++; else opp++; } }
+      if (own > 0) { prio = 55; why = 'steht auf einer Linie mit eigenem Bauern – dort kann sie nichts bewirken'; }
+    } else if (p.type === 'q' && plies < 14 && p.r !== home) { prio = 40; why = 'ist früh unterwegs – sie kann angegriffen werden'; }
+    if (prio) list.push({ p, prio, why, mob });
+  });
+  list.sort((a, b) => b.prio - a.prio);
+  if (!list.length) return null;
+  const w = list[0];
+  // better squares for it
+  const spots = [];
+  let moves = [];
+  try { moves = g.legalMoves(me).filter(m => m.from.r === w.p.r && m.from.c === w.p.c); } catch (e) { moves = []; }
+  moves.forEach(m => {
+    const snap = snapshot(g); const hist = g.history.slice();
+    try {
+      g.move({ from: m.from, to: m.to, castle: m.castle, promoteTo: m.promoteTo || 'q' });
+      const att = planAttackers(g, m.to.r, m.to.c, planOther(me));
+      const def = planDefenders(g, m.to.r, m.to.c, me);
+      const cheap = att.length && Math.min.apply(null, att.map(a => PLAN_VAL[a.type])) < PLAN_VAL[w.p.type];
+      if (!cheap && (!att.length || def.length)) {
+        const mob = g.pseudoMoves(m.to.r, m.to.c).length;
+        spots.push({ sq: planSq(m.to.r, m.to.c), mob });
+      }
+    } catch (e) { /* ignore */ }
+    restore(g, snap); g.history = hist;
+  });
+  spots.sort((a, b) => b.mob - a.mob);
+  return { sq: planSq(w.p.r, w.p.c), type: w.p.type, why: w.why, spots: spots.slice(0, 3), others: list.slice(1, 3).map(x => planArt(x.p.type) + ' ' + planSq(x.p.r, x.p.c)) };
+}
+
+// ---- 4. my king
+function planKing(g, me) {
+  const home = me === 'w' ? 7 : 0;
+  const k = planPieces(g, me).find(p => p.type === 'k');
+  if (!k) return null;
+  const plies = g.history.length;
+  const castled = k.r === home && (k.c >= 6 || k.c <= 2);
+  let canCastle = false;
+  try { canCastle = g.legalMoves(me).some(m => m.castle); } catch (e) { /* ignore */ }
+  const res = { notes: [], marks: [planSq(k.r, k.c)], good: false };
+  if (castled) {
+    const dir = me === 'w' ? -1 : 1;
+    const files = k.c >= 6 ? [5, 6, 7] : [0, 1, 2];
+    const missing = files.filter(c => { const a = g.board[k.r + dir] && g.board[k.r + dir][c]; const b = g.board[k.r + 2 * dir] && g.board[k.r + 2 * dir][c]; return !((a && a.type === 'p' && a.color === me) || (b && b.type === 'p' && b.color === me)); });
+    if (missing.length) res.notes.push('Der König hat eine Rochade gemacht, aber vor ihm fehlt der Bauernschild auf der ' + missing.map(c => 'abcdefgh'[c] + '-Linie').join(' und ') + '. Bewege diese Bauern nicht unnötig.');
+    else { res.notes.push('Dein König ist rochiert und hat einen geschlossenen Bauernschild. Gut so.'); res.good = true; }
+    const eq = planPieces(g, planOther(me)).filter(p => p.type === 'q' || p.type === 'r');
+    const open = files.filter(c => { for (let r = 0; r < 8; r++) { const q = g.board[r][c]; if (q && q.type === 'p' && q.color === me) return false; } return true; });
+    if (open.length && eq.length) res.notes.push('Auf der ' + open.map(c => 'abcdefgh'[c]).join('/') + '-Linie steht kein eigener Bauer: Dame oder Turm des Gegners können dort Druck machen.');
+  } else if (canCastle) {
+    res.notes.push('Du kannst jetzt rochieren. Das bringt den König in Sicherheit und aktiviert den Turm.');
+  } else if (plies > 20) {
+    res.notes.push('Dein König steht noch in der Mitte und kann nicht mehr rochieren. Halte die Mittellinien geschlossen und tausche möglichst Damen und Türme.');
+  } else {
+    res.notes.push('Der König steht noch in der Mitte. Entwickle Läufer und Springer und rochiere bald.');
+  }
+  if (g.inCheck(me)) res.notes.unshift('<b>Du stehst im Schach!</b> Weiche aus, schlage die Figur oder ziehe dazwischen.');
+  return res;
+}
+
+// ---- 5. plans: files, weak pawns, passed pawns
+function planPlans(g, me) {
+  const enemy = planOther(me);
+  const hints = [];
+  const marks = [];
+  const pawns = { w: [], b: [] };
+  planPieces(g, null).forEach(p => { if (p.type === 'p') pawns[p.color].push(p); });
+  const fileHas = (color, c) => pawns[color].some(p => p.c === c);
+  const myRooks = planPieces(g, me).filter(p => p.type === 'r' || p.type === 'q');
+  for (let c = 0; c < 8; c++) {
+    const L = 'abcdefgh'[c];
+    if (!fileHas('w', c) && !fileHas('b', c)) {
+      if (myRooks.some(p => p.c !== c)) hints.push('Die <b>' + L + '-Linie ist offen</b> (kein Bauer). Stelle einen Turm dorthin.');
+    } else if (!fileHas(me, c) && fileHas(enemy, c)) {
+      const t = pawns[enemy].find(p => p.c === c);
+      hints.push('Die <b>' + L + '-Linie ist halboffen</b>: Ein Turm dort drückt auf den Bauern ' + planSq(t.r, t.c) + '.'); marks.push(planSq(t.r, t.c));
+    }
+  }
+  pawns[enemy].forEach(p => {
+    const neighbours = pawns[enemy].some(q => Math.abs(q.c - p.c) === 1);
+    const doubled = pawns[enemy].filter(q => q.c === p.c).length > 1;
+    if (!neighbours) { hints.push('Der gegnerische Bauer <b>' + planSq(p.r, p.c) + '</b> ist isoliert (kein Nachbarbauer): ein gutes Angriffsziel.'); marks.push(planSq(p.r, p.c)); }
+    else if (doubled && p.r === pawns[enemy].filter(q => q.c === p.c).reduce((a, q) => (me === 'w' ? Math.max(a, q.r) : Math.min(a, q.r)), me === 'w' ? -1 : 9)) { /* mark once */ hints.push('Der Gegner hat <b>Doppelbauern</b> auf der ' + 'abcdefgh'[p.c] + '-Linie – eine Schwäche.'); }
+  });
+  const passed = (p, color) => {
+    const opp = planOther(color);
+    return !pawns[opp].some(q => Math.abs(q.c - p.c) <= 1 && (color === 'w' ? q.r < p.r : q.r > p.r));
+  };
+  pawns[me].forEach(p => { if (passed(p, me)) { hints.push('Du hast einen <b>Freibauern</b> auf ' + planSq(p.r, p.c) + '. Unterstütze ihn mit König oder Figuren und rücke vor.'); marks.push(planSq(p.r, p.c)); } });
+  pawns[enemy].forEach(p => { if (passed(p, enemy)) { hints.push('Der Gegner hat einen <b>Freibauern</b> auf ' + planSq(p.r, p.c) + '. Blockiere ihn mit einer Figur davor.'); marks.push(planSq(p.r, p.c)); } });
+  // uniq
+  const seen = {}; const uniq = hints.filter(h => (seen[h] ? false : (seen[h] = 1)));
+  return { hints: uniq.slice(0, 4), marks: marks.slice(0, 6) };
+}
+
+function planCompute(g, me) {
+  const threats = planThreats(g, me);
+  const weak = planWeakEnemy(g, me);
+  const ideas = planIdeas(g, me);
+  const worst = planPieceInfo(g, me);
+  const king = planKing(g, me);
+  const plans = planPlans(g, me);
+  return { threats, weak, ideas, worst, king, plans };
+}
+
+function planSummaryLine(res) {
+  const t = res.threats;
+  const a = (t.hanging.length || t.next.length || t.inCheck) ? '⚠️ Gefahr' : '✅ ruhig';
+  const b = res.ideas.length ? '🎯 Taktik möglich' : (res.weak.length ? '🎯 Schwächen' : '🎯 nichts Taktisches');
+  return a + ' · ' + b + ' · 🧩 ' + (res.worst ? planArt(res.worst.type) + ' ' + res.worst.sq : 'alle aktiv');
+}
+
+function planRowHTML(id, title, summary, body) {
+  return '<details class="plan-row" data-plan="' + id + '"' + (planState.openKey === id ? ' open' : '') + '><summary>' + title + ' <span class="plan-sum">' + summary + '</span></summary><div class="plan-body">' + body + '</div></details>';
+}
+
+function planBuildHTML(res, me) {
+  const t = res.threats;
+  // 1
+  let b1 = '';
+  if (t.inCheck) b1 += '<div>🚨 Du stehst im Schach!</div>';
+  t.hanging.forEach(h => { b1 += '<div>• ' + planArt(h.type) + ' <b>' + h.sq + '</b> ist ' + h.why + (h.by ? ' (Angreifer: ' + planArt(h.by.type) + ' ' + planSq(h.by.r, h.by.c) + ')' : '') + '. Decke sie, ziehe sie weg oder greife den Angreifer an.</div>'; });
+  t.next.forEach(n => { b1 += '<div>• ' + n.text + '</div>'; });
+  if (!b1) b1 = '<div>Keine deiner Figuren hängt, und ich sehe keinen gefährlichen Gabel- oder Schachzug des Gegners. Prüfe trotzdem kurz: Welche Drohung hat sein letzter Zug?</div>';
+  const s1 = (t.inCheck ? 'Schach!' : (t.hanging.length ? t.hanging.length + ' Figur' + (t.hanging.length > 1 ? 'en' : '') + ' in Gefahr' : (t.next.length ? 'Gegner droht etwas' : 'alles gedeckt ✅')));
+  // 2
+  let b2 = '';
+  if (res.weak.length) b2 += '<div>Schwache gegnerische Figuren:</div>' + res.weak.map(w => '<div>• ' + planArt(w.type) + ' <b>' + w.sq + '</b> – ' + w.why + '</div>').join('');
+  else b2 += '<div>Der Gegner hat gerade keine ungedeckte oder schlecht gedeckte Figur. Dann lohnt sich eher ein Plan als eine Taktik.</div>';
+  b2 += '<div style="margin-top:6px;"><button class="plan-btn" id="planIdeaBtn">💡 Taktische Idee zeigen</button></div><div id="planIdeaOut">' + (planState.idea ? planIdeaHTML(res) : '') + '</div>';
+  const s2 = res.ideas.length ? 'Idee vorhanden' : (res.weak.length ? res.weak.length + ' Schwäche' + (res.weak.length > 1 ? 'n' : '') : 'nichts Taktisches');
+  // 3
+  let b3 = '', s3 = 'alle Figuren aktiv ✅';
+  if (res.worst) {
+    const w = res.worst;
+    b3 = '<div>Am schlechtesten steht dein <b>' + planArt(w.type) + ' ' + w.sq + '</b>: Er ' + w.why + '.</div>' +
+      (w.spots.length ? '<div>Bessere Felder dafür: ' + w.spots.map(s => '<b>' + s.sq + '</b> (' + s.mob + ' Felder)').join(', ') + '.</div>' : '<div>Gerade gibt es kein sicheres, besseres Feld. Befreie sie, indem du eigene Bauern bewegst.</div>') +
+      (w.others.length ? '<div style="opacity:0.8;">Danach: ' + w.others.join(', ') + '.</div>' : '') +
+      '<div style="margin-top:4px;">👉 Wenn nichts Taktisches da ist: verbessere genau diese Figur.</div>';
+    s3 = planArt(w.type) + ' ' + w.sq;
+  } else b3 = '<div>Alle deine Figuren stehen aktiv. Suche einen Plan (siehe unten).</div>';
+  // 4
+  const k = res.king;
+  const b4 = k ? k.notes.map(n => '<div>' + n + '</div>').join('') : '';
+  const s4 = k ? (k.good ? 'sicher ✅' : (g_planKingShort(k))) : '';
+  // 5
+  const b5 = res.plans.hints.length ? res.plans.hints.map(h => '<div>• ' + h + '</div>').join('') : '<div>Keine klare strukturelle Schwäche. Bringe deine Figuren ins Zentrum und tausche, wenn du vorn liegst.</div>';
+  const s5 = res.plans.hints.length ? res.plans.hints.length + ' Idee' + (res.plans.hints.length > 1 ? 'n' : '') : 'frei wählen';
+  let h = '<div class="plan-title">🧭 Mittelspiel-Hilfe <span style="opacity:0.7; font-weight:400;">· dein Zug – prüfe der Reihe nach</span></div>';
+  h += planRowHTML('threat', '1️⃣ Was droht mir?', s1, b1);
+  h += planRowHTML('attack', '2️⃣ Was kann ich angreifen?', s2, b2);
+  h += planRowHTML('worst', '3️⃣ Welche Figur steht schlecht?', s3, b3);
+  h += planRowHTML('king', '4️⃣ Ist mein König sicher?', s4, b4);
+  h += planRowHTML('plans', '5️⃣ Welchen Plan habe ich?', s5, b5);
+  h += '<div style="margin-top:8px;"><button class="plan-btn" id="planCheckBtn">🔍 Computer-Check</button> <span style="font-size:12px; opacity:0.8;">Stockfish schätzt die Stellung ein – ohne dir den Zug zu verraten.</span></div><div id="planCheckOut">' + (planState.check ? planState.check : '') + '</div>';
+  return h;
+}
+function g_planKingShort(k) { return k.notes[0].indexOf('Schach') >= 0 ? 'Schach!' : 'prüfen'; }
+function planIdeaHTML(res) {
+  if (!res.ideas.length) return '<div style="margin-top:4px;">Ich finde hier keine direkte Taktik (Matt, freie Figur, Gabel). Verbessere deine schlechteste Figur oder folge einem Plan.</div>';
+  return res.ideas.map(i => '<div style="margin-top:4px;">💡 <b>' + i.san + '</b> ' + i.text + '</div>').join('');
+}
+
+function planMarksFor(id, res) {
+  if (!res) return [];
+  if (id === 'threat') return res.threats.hanging.map(h => h.sq).concat(res.threats.next.map(n => n.sq));
+  if (id === 'attack') return res.weak.map(w => w.sq);
+  if (id === 'worst') return res.worst ? [res.worst.sq].concat(res.worst.spots.map(s => s.sq)) : [];
+  if (id === 'king') return res.king ? res.king.marks : [];
+  if (id === 'plans') return res.plans.marks;
+  return [];
+}
+function planApplyMarks() {
+  state.planMarks = planMarksFor(planState.openKey, planState.result);
+  if (typeof render === 'function') render();
+}
+
+function planActive() {
+  return planState.on && ['classic', '960', 'blitz'].includes(state.mode) && !state.train && !state.resultRecorded && !state.endNote &&
+    state.game && state.game.history.length >= 2 && state.reviewIndex === null;
+}
+
+function updatePlanPanel() {
+  const el = document.getElementById('planPanel');
+  const btn = document.getElementById('planHelpBtn');
+  if (btn) btn.classList.toggle('active', planState.on);
+  if (!el) return;
+  const g = state.game;
+  if (!planActive() || !g || g.turn !== state.playerColor || state.aiThinking) {
+    el.style.display = 'none';
+    planState.shown = '';
+    if (state.planMarks && state.planMarks.length) { state.planMarks = []; }
+    return;
+  }
+  const key = g.toFEN(g.chess960) + '|' + g.history.length;
+  if (planState.key !== key) {
+    planState.key = key; planState.idea = false; planState.check = null; planState.openKey = null;
+    try { planState.result = planCompute(g, state.playerColor); } catch (e) { planState.result = null; }
+    state.planMarks = [];
+    planState.shown = '';
+  }
+  if (!planState.result) { el.style.display = 'none'; return; }
+  el.style.display = '';
+  if (planState.shown === key) return;                 // already drawn for this position: keep the DOM (open rows, results)
+  planState.shown = key;
+  el.innerHTML = planBuildHTML(planState.result, state.playerColor);
+  el.querySelectorAll('details.plan-row').forEach(d => d.addEventListener('toggle', () => {
+    if (d.open) {
+      el.querySelectorAll('details.plan-row').forEach(o => { if (o !== d && o.open) { o.open = false; } });
+      planState.openKey = d.dataset.plan;
+    } else if (planState.openKey === d.dataset.plan) planState.openKey = null;
+    planApplyMarks();
+  }));
+  const ib = document.getElementById('planIdeaBtn');
+  if (ib) ib.addEventListener('click', () => { planState.idea = true; document.getElementById('planIdeaOut').innerHTML = planIdeaHTML(planState.result); });
+  const cb = document.getElementById('planCheckBtn');
+  if (cb) cb.addEventListener('click', planRunCheck);
+}
+
+function planTier(cp) {
+  if (cp >= 90000) return 'Du hast ein Matt in Sicht.';
+  if (cp <= -90000) return 'Dein König ist in akuter Gefahr.';
+  if (cp >= 300) return 'Du stehst <b>deutlich besser</b>.';
+  if (cp >= 100) return 'Du stehst <b>etwas besser</b>.';
+  if (cp > -100) return 'Die Stellung ist <b>ausgeglichen</b>.';
+  if (cp > -300) return 'Du stehst <b>etwas schlechter</b>.';
+  return 'Du stehst <b>deutlich schlechter</b>.';
+}
+async function planRunCheck() {
+  if (planState.checkBusy) return;
+  const g = state.game, me = state.playerColor, key = planState.key;
+  const out = document.getElementById('planCheckOut');
+  planState.checkBusy = true;
+  out.innerHTML = '<div style="margin-top:6px;">⏳ Der Computer schaut sich die Stellung an …</div>';
+  let html = '';
+  try {
+    const list = await stuckAnalyse(g, 3, 600);
+    if (!list) { out.innerHTML = '<div style="margin-top:6px;">Der Computer ist gerade nicht erreichbar.</div>'; planState.checkBusy = false; return; }
+    if (planState.key !== key) { planState.checkBusy = false; return; }
+    const s1 = list[0].score, s2 = list[1] ? list[1].score : null;
+    html += '<div style="margin-top:6px;">📊 ' + planTier(s1) + '</div>';
+    if (s2 !== null && s1 - s2 >= 150) html += '<div>🎯 Hier gibt es einen Zug, der <b>deutlich besser</b> ist als alle anderen. Es lohnt sich, länger zu suchen: Schach, Schlagen, Drohen!</div>';
+    else html += '<div>⚖️ Mehrere Züge sind etwa gleich gut. Du musst keinen „einzigen“ Zug finden – wähle einen Plan und spiele ihn sauber.</div>';
+    if (!g.inCheck(me)) {
+      const fen = g.toFEN(g.chess960).split(' ');
+      fen[1] = planOther(me); fen[3] = '-';
+      const stub = { toFEN: () => fen.join(' '), chess960: g.chess960 };
+      const th = await stuckAnalyse(stub, 1, 500);
+      if (th && th[0]) {
+        const opp = th[0].score;                 // enemy's view if it were his move
+        const base = -s1;                         // enemy's view right now
+        if (opp - base >= 150) {
+          const mv = moveStrToRC(th[0].move);
+          html += '<div>⚠️ <b>Achtung:</b> Wenn du nichts tust, kann der Gegner etwas Starkes machen – sein Ziel liegt auf <b>' + planSq(mv.to.r, mv.to.c) + '</b>. Frage dich, wie du das verhinderst.</div>';
+          state.planMarks = [planSq(mv.to.r, mv.to.c)];
+          if (typeof render === 'function') render();
+        } else html += '<div>🛡️ Der Gegner hat keine gefährliche Drohung, die du dringend abwehren müsstest.</div>';
+      }
+    }
+  } catch (e) { html = '<div style="margin-top:6px;">Die Prüfung hat nicht geklappt.</div>'; }
+  planState.check = html;
+  planState.checkBusy = false;
+  const o2 = document.getElementById('planCheckOut');
+  if (o2 && planState.key === key) o2.innerHTML = html;
+}
+
+function setPlanHelp(on) {
+  planState.on = !!on;
+  try { localStorage.setItem(PLAN_KEY, on ? '1' : '0'); } catch (e) { /* ignore */ }
+  planState.key = ''; planState.shown = '';
+  state.planMarks = [];
+  updatePlanPanel();
+  if (typeof render === 'function') render();
+}
+(function wirePlanButton() {
+  const b = document.getElementById('planHelpBtn');
+  if (b) b.addEventListener('click', () => setPlanHelp(!planState.on));
+})();
 </script>
 <script>
   if ('serviceWorker' in navigator) {
