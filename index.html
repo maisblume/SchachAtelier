@@ -5395,7 +5395,7 @@ function renderStatus() {
   const bar = document.getElementById('statusBar');
   updateGameEndRow();
   if (typeof updatePlanPanel === 'function') updatePlanPanel();
-  if (state.endNote && ['classic', '960', 'blitz'].includes(state.mode)) { bar.textContent = state.endNote; return; }
+  if (!state.train && state.endNote && ['classic', '960', 'blitz'].includes(state.mode)) { bar.textContent = state.endNote; return; }
   if (state.aiThinking) { bar.textContent = 'Der Gegner denkt nach …'; return; }
   const status = g.gameStatus();
   const turnName = g.turn === 'w' ? 'Weiß' : 'Schwarz';
@@ -5417,7 +5417,7 @@ function renderStatus() {
 
 function onSquareClick(r, c) {
   if (state.aiThinking) return;
-  if (state.endNote && ['classic', '960', 'blitz'].includes(state.mode)) return;   // game ended by resignation / draw
+  if (!state.train && state.endNote && ['classic', '960', 'blitz'].includes(state.mode)) return;   // game ended by resignation / draw
   if (state.reviewingMistake) return; // read-only while viewing a saved mistake
   if (state.quizActive && state.quizAwaitingNext) return; // read-only until "Weiter" in the mistake quiz
   if (state.train && state.train.awaitingNext) return; // read-only until "Weiter" in the training
