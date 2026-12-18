@@ -93,6 +93,8 @@ body {
 .daily-day span { font-size: 14px; }
 .daily-day.some { background: rgba(128,128,128,0.35); }
 .daily-day.goal { background: rgba(90,170,90,0.4); }
+.reset-opt { display: block; margin: 8px 0; font-size: 14px; }
+.reset-opt input { margin-right: 8px; }
 .train-sub { font-size: 12.5px; opacity: 0.8; margin-top: 8px; }
 .train-summary { border-radius: 12px; padding: 12px 14px; background: rgba(52,211,153,0.18); font-size: 13.5px; line-height: 1.5; }
 .train-sec-title { font-weight: 800; font-size: 14px; margin-top: 6px; }
@@ -2216,7 +2218,16 @@ function renderTrainHome() {
     '<button class="diff-btn" data-act="free" data-section="traps">⚡ Fallen</button>' +
     '<button class="diff-btn" data-act="free" data-section="endgames">♟️ Endspiele</button>' +
     '<button class="diff-btn" data-act="free" data-section="tactics">🎯 Taktik</button></div>';
-  h += '<button class="train-reset" data-act="reset">Lernfortschritt zurücksetzen</button>';
+  if (state.trainResetOpen) {
+    h += '<div class="train-summary" style="text-align:left;"><strong>Was soll zurückgesetzt werden?</strong>' +
+      '<label class="reset-opt"><input type="checkbox" checked disabled> Lernfortschritt, Serie und Tagesziel-Zähler</label>' +
+      '<label class="reset-opt"><input type="checkbox" id="resetStuck"> 🤔 Meine Knackpunkte (' + loadStuck().length + ')</label>' +
+      '<label class="reset-opt"><input type="checkbox" id="resetMist"> 🔁 Eigene Fehler aus Partien (' + loadMistakes().length + ')</label>' +
+      '<label class="reset-opt"><input type="checkbox" id="resetGoal"> 🎯 Größe des Tagesziels (zurück auf 10)</label>' +
+      '<div style="opacity:0.8;font-size:12px;margin:6px 0;">Partien, Statistik und Wertung bleiben erhalten. Das lässt sich nicht rückgängig machen.</div>' +
+      '<button class="train-go" data-act="resetgo" style="font-size:15px;padding:12px;">Jetzt zurücksetzen</button>' +
+      '<button class="train-more" data-act="resetno">Abbrechen</button></div>';
+  } else h += '<button class="train-reset" data-act="reset">Zurücksetzen …</button>';
 
   el.innerHTML = h;
   if (typeof dailyWire === 'function') dailyWire(el);
@@ -2238,9 +2249,20 @@ function renderTrainHome() {
       state.openingsSection = b.dataset.section;
       applyModeUI(); saveGame();
     } else if (act === 'reset') {
-      if (confirm('Wirklich den gesamten Lernfortschritt (Karten, Serie) löschen?')) {
-        try { localStorage.removeItem(SRS_KEY); } catch (e) { /* ignore */ }
-        state.trainSummary = null;
+      state.trainResetOpen = true; renderTrainHome();
+    } else if (act === 'resetno') {
+      state.trainResetOpen = false; renderTrainHome();
+    } else if (act === 'resetgo') {
+      const chk = id => { const x = document.getElementById(id); return !!(x && x.checked); };
+      const stuck = chk('resetStuck'), mist = chk('resetMist'), goal = chk('resetGoal');
+      if (confirm('Wirklich zurücksetzen? Das lässt sich nicht rückgängig machen.')) {
+        try {
+          localStorage.removeItem(SRS_KEY);
+          if (stuck) localStorage.removeItem(STUCK_KEY);
+          if (mist) localStorage.removeItem(MISTAKES_KEY);
+          if (goal) localStorage.removeItem('schach_app_daily_v1');
+        } catch (e) { /* ignore */ }
+        state.trainSummary = null; state.trainResetOpen = false;
         renderTrainHome();
       }
     }
