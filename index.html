@@ -5895,13 +5895,14 @@ async function aiEndCheck(g) {
   const comp = state.playerColor === 'w' ? 'b' : 'w';
   const deficit = -materialBalanceFor(g, comp);
   const lowPieces = pieceCount(g) <= 14;
-  const lostLook = ply >= 24 && deficit >= 4;
+  // Resigns only very late and only when the game is truly hopeless (so you can practise the win): move 30+, a queen or more behind.
+  const lostLook = ply >= 60 && deficit >= 9;
   const drawLook = ply >= 40 && lowPieces && ply - (state.drawOfferPly) >= 24 && state.aiDrawOffers < 2 && Math.abs(deficit) <= 2;
   if (!lostLook && !(drawLook && ply - state.aiCheckPly >= 8)) { if (deficit < 3) state.aiLostChecks = 0; return null; }
   state.aiCheckPly = ply;
   const ev = await computerEval(g);
   if (lostLook) {
-    if (ev <= -900) { state.aiLostChecks++; if (state.aiLostChecks >= 2) return 'resign'; }
+    if (ev <= -1500) { state.aiLostChecks++; if (state.aiLostChecks >= 3) return 'resign'; }
     else state.aiLostChecks = 0;
   }
   if (drawLook && Math.abs(ev) <= 40) return 'offer';
