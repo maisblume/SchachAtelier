@@ -81,6 +81,18 @@ body {
 .train-streak { font-size: 13px; opacity: 0.9; margin-bottom: 10px; }
 .train-go { display: block; width: 100%; padding: 16px; font-size: 18px; font-weight: 800; border: none; border-radius: 12px; cursor: pointer; }
 .train-go.done { cursor: default; background: transparent; font-size: 16px; padding: 8px; }
+.daily-goal { margin: 0 0 12px; text-align: left; }
+.daily-goal-head { display: flex; justify-content: space-between; align-items: center; font-size: 13px; margin-bottom: 6px; gap: 8px; }
+.daily-g { border: 1px solid rgba(128,128,128,0.5); background: transparent; color: inherit; border-radius: 8px; padding: 2px 8px; margin-left: 4px; font-size: 12px; cursor: pointer; }
+.daily-g.on { background: rgba(128,128,128,0.4); font-weight: 800; }
+.daily-quick { display: block; width: 100%; margin-top: 10px; padding: 12px; font-size: 15px; font-weight: 700; border-radius: 12px; border: 2px solid rgba(128,128,128,0.55); background: transparent; color: inherit; cursor: pointer; }
+.daily-quick span { font-weight: 400; font-size: 12px; opacity: 0.8; }
+.daily-week { display: flex; gap: 4px; margin: 8px 0; }
+.daily-day { flex: 1; text-align: center; border-radius: 8px; padding: 4px 0; background: rgba(128,128,128,0.15); font-size: 11px; }
+.daily-day b { display: block; opacity: 0.7; font-weight: 600; }
+.daily-day span { font-size: 14px; }
+.daily-day.some { background: rgba(128,128,128,0.35); }
+.daily-day.goal { background: rgba(90,170,90,0.4); }
 .train-sub { font-size: 12.5px; opacity: 0.8; margin-top: 8px; }
 .train-summary { border-radius: 12px; padding: 12px 14px; background: rgba(52,211,153,0.18); font-size: 13.5px; line-height: 1.5; }
 .train-sec-title { font-weight: 800; font-size: 14px; margin-top: 6px; }
@@ -1762,7 +1774,7 @@ function planDaily() {
   const newN = allDue.length >= 12 ? 0 : (allDue.length >= 8 ? 1 : NEW_PER_SESSION);
   const due = allDue.slice(0, MAX_DUE_PER_SESSION);
   const fresh = nextNewCardIds(newN);
-  return { due, fresh, dueTotal: allDue.length, mist: dueMistakeIds(), stuck: dueStuckIds() };
+  return { due, fresh, dueTotal: allDue.length, mist: dueMistakeIds(), stuck: [] };   // Knackpunkte werden separat geübt
 }
 function shuffled(a) {
   const x = a.slice();
@@ -2159,12 +2171,14 @@ function renderTrainHome() {
   const minutes = Math.max(2, Math.round((nDue + nNew) * 1.1 + nStuck * 3));
   h += '<div class="train-hero">';
   h += '<div class="train-streak">' + (streak ? '🔥 ' + streak + (streak === 1 ? ' Tag' : ' Tage') + ' in Folge' : '🔥 Starte heute deine Serie') + (doneToday ? ' · heute schon trainiert ✅' : '') + '</div>';
+  if (typeof dailyHeroHTML === 'function') h += dailyHeroHTML();
   if (nDue + nNew > 0) {
     h += '<button class="train-go" data-act="daily">▶ ' + (doneToday ? 'Noch eine Runde' : 'Tagestraining starten') + '</button>';
     h += '<div class="train-sub">' + (nDue ? nDue + (nDue === 1 ? ' Wiederholung' : ' Wiederholungen') + (nMist ? ' (davon ' + nMist + ' eigene' + (nMist === 1 ? 'r Fehler' : ' Fehler') + ')' : '') + (nStuck ? ' (inkl. 1 Knackpunkt)' : '') : '') + (nDue && nNew ? ' · ' : '') + (nNew ? nNew + (nNew === 1 ? ' neue Karte' : ' neue Karten') : '') + ' · ca. ' + minutes + ' Min</div>';
   } else {
     h += '<div class="train-go done">🎉 Alles erledigt – bis morgen!</div><div class="train-sub">Es ist nichts mehr fällig. Du kannst im Lernpfad trotzdem üben.</div>';
   }
+  if (typeof dailyQuickBtnHTML === 'function') h += dailyQuickBtnHTML();
   h += '</div>';
 
   h += '<div class="train-sec-title">Dein Fortschritt</div>';
@@ -2205,11 +2219,14 @@ function renderTrainHome() {
   h += '<button class="train-reset" data-act="reset">Lernfortschritt zurücksetzen</button>';
 
   el.innerHTML = h;
+  if (typeof dailyWire === 'function') dailyWire(el);
   el.querySelectorAll('[data-act]').forEach(b => b.addEventListener('click', () => {
     const act = b.dataset.act;
     if (act === 'daily') startDailyTraining();
+    else if (act === 'quick') startQuickPractice();
     else if (act === 'unit') startUnitTraining(+b.dataset.i);
     else if (act === 'stuck') { startTrainSession('stuck', [b.dataset.id], true); }
+    else if (act === 'stuckall') { const ids = loadStuck().filter(x => !x.mastered).map(x => 'k:' + x.timestamp); if (ids.length) startTrainSession('stuck', ids, true); }
     else if (act === 'stuckcopy') { const s = loadStuck().find(x => 'k:' + x.timestamp === b.dataset.id); if (s) copyStuckText(s, b); }
     else if (act === 'stuckdel') { saveStuckList(loadStuck().filter(x => 'k:' + x.timestamp !== b.dataset.id)); renderTrainHome(); }
     else if (act === 'test') startMiniTest(+b.dataset.i);
@@ -2356,7 +2373,8 @@ function stuckHomeHTML() {
     return '<div class="train-sec-title">🤔 Meine Knackpunkte</div><div class="train-legend">Wenn du in einer Partie nicht weiterkommst, tippe dort auf „🤔 Hier hänge ich“. Die Stellung landet dann hier zum Üben.</div>';
   }
   const open = list.filter(s => !s.mastered).length;
-  let h = '<div class="train-sec-title">🤔 Meine Knackpunkte</div><div class="train-legend">' + open + ' offen · ' + (list.length - open) + ' gemeistert. Bis zu 1 pro Tag kommt automatisch ins Tagestraining.</div>';
+  let h = '<div class="train-sec-title">🤔 Meine Knackpunkte</div><div class="train-legend">' + open + ' offen · ' + (list.length - open) + ' gemeistert. Sie kommen nicht ins Tagestraining – übe sie hier, wann du willst.</div>';
+  if (open) h += '<button class="train-more" data-act="stuckall">▶ Alle offenen Knackpunkte üben (' + open + ')</button>';
   list.slice(0, 6).forEach(s => {
     const d = new Date(s.timestamp);
     const label = (s.mastered ? '✅ ' : '') + d.getDate() + '.' + (d.getMonth() + 1) + '. · ' + (s.side === 'w' ? 'Weiß' : 'Schwarz') + ' am Zug · Zug ' + (Math.floor(s.history.length / 2) + 1) + (s.note ? ' · „' + escHTML(s.note) + '“' : '');
@@ -4214,7 +4232,7 @@ if (typeof document !== 'undefined' && document.addEventListener) {
 function renderStatsContent() {
   const stats = loadStats();
   const el = document.getElementById('statsContent');
-  let html = usageStatsHTML();
+  let html = (typeof dailyWeekHTML === 'function' ? dailyWeekHTML() : '') + usageStatsHTML();
   html += '<div style="margin-bottom:12px;"><strong>🏅 Deine Wertung (Elo)</strong>';
   const elo = loadElo();
   for (const m of ['classic', '960', 'blitz']) {
@@ -7509,6 +7527,89 @@ function setPlanHelp(on) {
   const b = document.getElementById('planHelpBtn');
   if (b) b.addEventListener('click', () => setPlanHelp(!planState.on));
 })();
+</script>
+<script>
+/* ==================== Tagesziel, Serie und „Heute kurz üben“ ==================== */
+const DAILY_KEY = 'schach_app_daily_v1';
+const DAILY_GOALS = [5, 10, 15];
+function dailyLoad() {
+  let d = {};
+  try { d = JSON.parse(localStorage.getItem(DAILY_KEY)) || {}; } catch (e) { d = {}; }
+  if (DAILY_GOALS.indexOf(d.goal) < 0) d.goal = 10;
+  return d;
+}
+function dailySetGoal(n) {
+  if (DAILY_GOALS.indexOf(n) < 0) return;
+  try { localStorage.setItem(DAILY_KEY, JSON.stringify({ goal: n })); } catch (e) { /* ignore */ }
+}
+function dailyDoneCount() { return loadSRS().days[todayStr()] || 0; }
+
+// Mixed 5-card unit: weakest due cards (varied topics) + own mistake + new card. Falls back to free practice.
+function quickPracticePlan() {
+  const SIZE = 5;
+  const due = dueCardIds();
+  const mist = dueMistakeIds ? dueMistakeIds() : [];
+  const byTopic = {};
+  due.forEach(id => { const c = cardById(id); const k = c ? c.topic : '?'; (byTopic[k] = byTopic[k] || []).push(id); });
+  const mixed = [];
+  const keys = Object.keys(byTopic);
+  for (let round = 0; mixed.length < 4 && round < 4; round++) {
+    keys.forEach(k => { if (byTopic[k][round] && mixed.length < 4) mixed.push(byTopic[k][round]); });
+  }
+  let ids = mist.slice(0, 1).concat(mixed);
+  const fresh = nextNewCardIds(SIZE);
+  for (const id of fresh) { if (ids.length >= SIZE) break; if (ids.indexOf(id) < 0) ids.push(id); }
+  ids = ids.filter((id, i) => ids.indexOf(id) === i).slice(0, SIZE);
+  if (ids.length) return { ids: shuffled(ids), record: true };
+  const d = loadSRS();
+  const pool = Object.keys(d.cards).filter(id => cardById(id) && d.cards[id].seen);
+  return { ids: shuffled(pool).slice(0, SIZE), record: false };
+}
+function startQuickPractice() {
+  const p = quickPracticePlan();
+  if (!p.ids.length) return;
+  startTrainSession('daily', p.ids, p.record);
+}
+
+function dailyHeroHTML() {
+  const goal = dailyLoad().goal, done = dailyDoneCount();
+  const pct = Math.min(100, Math.round(done / goal * 100));
+  const reached = done >= goal;
+  let h = '<div class="daily-goal"><div class="daily-goal-head"><span>🎯 Tagesziel: ' + Math.min(done, goal) + ' / ' + goal + ' Karten' + (reached ? ' ✅' : '') + '</span>' +
+    '<span class="daily-goal-set">' + DAILY_GOALS.map(n => '<button class="daily-g' + (n === goal ? ' on' : '') + '" data-daily-goal="' + n + '">' + n + '</button>').join('') + '</span></div>' +
+    '<div class="train-bar"><i class="b3" style="width:' + pct + '%"></i></div>' +
+    (reached ? '<div class="train-sub">Tagesziel geschafft – alles Weitere ist Bonus. 🎉</div>' : '<div class="train-sub">Noch ' + (goal - done) + ' Karten bis zum Tagesziel.</div>') + '</div>';
+  return h;
+}
+function dailyQuickBtnHTML() {
+  const p = quickPracticePlan();
+  if (!p.ids.length) return '';
+  return '<button class="daily-quick" data-act="quick">⚡ Heute kurz üben <span>(' + p.ids.length + ' Karten, ca. ' + Math.max(2, Math.round(p.ids.length * 1.1)) + ' Min)</span></button>' +
+    (p.record ? '' : '<div class="train-sub">Es ist nichts fällig – freies Wiederholen ohne Einfluss auf den Zeitplan.</div>');
+}
+function dailyWire(el) {
+  el.querySelectorAll('[data-daily-goal]').forEach(b => b.addEventListener('click', () => {
+    dailySetGoal(+b.dataset.dailyGoal); renderTrainHome();
+  }));
+}
+
+// Weekly look-back for the statistics screen.
+function dailyWeekHTML() {
+  const d = loadSRS(), goal = dailyLoad().goal;
+  const names = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+  let cells = '', total = 0, days = 0, goalDays = 0;
+  for (let i = 6; i >= 0; i--) {
+    const dt = new Date(Date.now() - i * 86400000);
+    const n = d.days[dateStr(dt)] || 0;
+    total += n; if (n > 0) days++; if (n >= goal) goalDays++;
+    cells += '<div class="daily-day' + (n >= goal ? ' goal' : (n > 0 ? ' some' : '')) + '"><b>' + names[dt.getDay()] + '</b><span>' + (n >= goal ? '✅' : (n > 0 ? n : '·')) + '</span></div>';
+  }
+  const streak = currentStreak();
+  return '<div style="margin-bottom:12px;"><strong>🔥 Training diese Woche</strong>' +
+    '<div class="daily-week">' + cells + '</div>' +
+    '<div>' + days + ' von 7 Tagen trainiert · ' + total + ' Karten · Tagesziel ' + goalDays + '×</div>' +
+    '<div>Serie aktuell: ' + (streak ? streak + (streak === 1 ? ' Tag' : ' Tage') : '–') + '</div></div>';
+}
 </script>
 <script>
   if ('serviceWorker' in navigator) {
