@@ -2342,7 +2342,7 @@ function renderTrainHome() {
     '<button class="diff-btn" data-act="free" data-section="tactics">🎯 Taktik</button></div>';
   if (state.trainResetOpen) {
     h += '<div class="train-summary" style="text-align:left;"><strong>Was soll zurückgesetzt werden?</strong>' +
-      '<label class="reset-opt"><input type="checkbox" checked disabled> Lernfortschritt, Serie und Tagesziel-Zähler</label>' +
+      '<label class="reset-opt"><input type="checkbox" id="resetSrs" checked> Lernfortschritt, Serie und Tagesziel-Zähler</label>' +
       '<label class="reset-opt"><input type="checkbox" id="resetStuck"> 🤔 Meine Knackpunkte (' + loadStuck().length + ')</label>' +
       '<label class="reset-opt"><input type="checkbox" id="resetMist"> 🔁 Eigene Fehler aus Partien (' + loadMistakes().length + ')</label>' +
       '<label class="reset-opt"><input type="checkbox" id="resetGoal"> 🎯 Größe des Tagesziels (zurück auf 10)</label>' +
@@ -2376,10 +2376,11 @@ function renderTrainHome() {
       state.trainResetOpen = false; renderTrainHome();
     } else if (act === 'resetgo') {
       const chk = id => { const x = document.getElementById(id); return !!(x && x.checked); };
-      const stuck = chk('resetStuck'), mist = chk('resetMist'), goal = chk('resetGoal');
+      const srs = chk('resetSrs'), stuck = chk('resetStuck'), mist = chk('resetMist'), goal = chk('resetGoal');
+      if (!srs && !stuck && !mist && !goal) { window.alert('Bitte wähle mindestens einen Punkt aus.'); return; }
       if (confirm('Wirklich zurücksetzen? Das lässt sich nicht rückgängig machen.')) {
         try {
-          localStorage.removeItem(SRS_KEY);
+          if (srs) localStorage.removeItem(SRS_KEY);
           if (stuck) localStorage.removeItem(STUCK_KEY);
           if (mist) localStorage.removeItem(MISTAKES_KEY);
           if (goal) localStorage.removeItem('schach_app_daily_v1');
