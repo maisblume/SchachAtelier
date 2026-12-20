@@ -95,6 +95,14 @@ body {
 .daily-day.goal { background: rgba(90,170,90,0.4); }
 .reset-opt { display: block; margin: 8px 0; font-size: 14px; }
 .reset-opt input { margin-right: 8px; }
+.oq-grid { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 14px; }
+.oq-btn { flex: 1 1 45%; padding: 12px 8px; font-size: 14px; font-weight: 700; border-radius: 12px; border: 2px solid rgba(128,128,128,0.55); background: transparent; color: inherit; cursor: pointer; }
+.oq-btn.wide { flex: 1 1 100%; }
+.oq-opts { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.oq-opt { text-align: left; padding: 10px 12px; font-size: 14px; border-radius: 10px; border: 2px solid rgba(128,128,128,0.55); background: transparent; color: inherit; cursor: pointer; }
+.oq-opt.ok { background: rgba(90,170,90,0.4); border-color: rgba(90,170,90,0.9); }
+.oq-opt.bad { background: rgba(200,70,70,0.35); border-color: rgba(200,70,70,0.9); }
+.oq-fb { margin-top: 10px; }
 .train-sub { font-size: 12.5px; opacity: 0.8; margin-top: 8px; }
 .train-summary { border-radius: 12px; padding: 12px 14px; background: rgba(52,211,153,0.18); font-size: 13.5px; line-height: 1.5; }
 .train-sec-title { font-weight: 800; font-size: 14px; margin-top: 6px; }
@@ -1964,7 +1972,9 @@ function trainBoardOnlyUI() {
 
 function buildCardGame(card) {
   let g;
-  if (card.review) {
+  if (card.oq) {
+    g = oqStartGame(card);
+  } else if (card.review) {
     g = reviewStartGame(card);
   } else if (card.stuck) {
     g = buildStuckGame(card.stuck);
@@ -2017,6 +2027,7 @@ function loadTrainCard() {
   el.prog.textContent = 'Karte ' + (t.pos + 1) + ' von ' + t.queue.length + ' · ' + kind + ' · ' + TRAIN_TOPIC_ICONS[card.topic] + ' ' + card.topic;
   const reveals = t.isNew || ['Eröffnungen', 'Fallen'].includes(card.topic);   // the title would spoil a review puzzle
   document.getElementById('statusBar').textContent = '🎓 Training' + (reveals ? ': ' + card.title : '');
+  if (card.oq) { oqBegin(); return; }
   if (card.review) { reviewBegin(); return; }
   if (card.stuck) { stuckBegin(); return; }
   setTrainPrompt();
@@ -2030,7 +2041,7 @@ function setTrainPrompt(extra) {
   if (card.topic === 'Eröffnungen') {
     html = '📖 <strong>' + card.title + '</strong><br>' + (t.guided
       ? 'Du spielst ' + who + '. Folge dem grünen Pfeil – morgen spielst du die Züge aus dem Kopf.'
-      : 'Du spielst ' + who + '. Spiele die Eröffnung aus dem Kopf.');
+      : 'Du spielst ' + who + '. Spiele die Eröffnung aus dem Kopf.') + (typeof oideaShortHTML === 'function' ? oideaShortHTML(card) : '');
   } else if (card.topic === 'Fallen') {
     html = '⚡ <strong>' + card.title + '</strong><br>Du spielst ' + who + ' – finde den Zug.';
   } else {
@@ -2097,6 +2108,7 @@ function attemptTrainMove(move) {
   const t = state.train;
   if (!t || t.awaitingNext || state.aiThinking) return;
   const card = t.card;
+  if (card.oq) { oqMove(move); return; }
   if (card.review) { reviewMove(move); return; }
   if (card.stuck) { stuckMove(move); return; }
   const expected = moveStrToRC(card.line[t.lineIdx]);
@@ -2149,6 +2161,7 @@ function attemptTrainMove(move) {
 function revealTrainSolution(auto) {
   const t = state.train;
   if (!t || t.awaitingNext) return;
+  if (t.card.oq) { oqReveal(); return; }
   if (t.card.review) { reviewReveal(); return; }
   if (t.card.stuck) { if (!t.sk || !t.sk.busy) stuckEnd(); return; }
   t.hinted = true;
@@ -2199,6 +2212,7 @@ function finishTrainCard() {
   body += '<br><span style="opacity:0.95;">💡 Merke: ' + card.tip + '</span>' + when;
   if (isMistake) body += '<br><span style="opacity:0.8;">🔁 Aus deiner eigenen Partie.</span>';
   if (typeof lessonHTML === 'function') { try { body += lessonHTML(card, passed); } catch (e) { /* ignore */ } }
+  if (card.topic === 'Eröffnungen' && typeof oideaFullHTML === 'function') body += oideaFullHTML(card);
   el.text.innerHTML = body;
   render();
   el.next.textContent = (t.pos + 1 >= t.queue.length) ? 'Fertig ✓' : 'Weiter →';
@@ -2272,6 +2286,7 @@ function renderTrainHome() {
   if (state.mode !== 'openings' || state.openingsSection !== 'home' || state.train) { el.style.display = 'none'; return; }
   el.style.display = 'flex';
   if (state.trainView === 'cheat') { renderCheatSheet(el); return; }
+  if (state.trainView === 'ideas' && typeof renderIdeasView === 'function') { renderIdeasView(el); return; }
   const d = loadSRS();
   const plan = planDaily();
   const doneToday = (d.days[todayStr()] || 0) > 0;
@@ -2281,7 +2296,9 @@ function renderTrainHome() {
   const sum = state.trainSummary;
   if (sum) {
     const dueTomorrow = Object.keys(d.cards).filter(id => d.cards[id].due && d.cards[id].due <= addDays(todayStr(), 1)).length;
-    if (sum.mode === 'test') {
+    if (sum.mode === 'oquiz') {
+      h += oqSummaryHTML(sum);
+    } else if (sum.mode === 'test') {
       h += '<div class="train-summary"><strong>📝 Mini-Test: ' + sum.passed + ' von ' + sum.total + ' richtig.</strong><br>' +
         (sum.passed === sum.total ? 'Alles sicher – weiter so!' : 'Wiederhole die wackeligen Karten im Tagestraining.') + '</div>';
     } else
@@ -2304,6 +2321,7 @@ function renderTrainHome() {
   }
   if (typeof dailyQuickBtnHTML === 'function') h += dailyQuickBtnHTML();
   h += '</div>';
+  if (typeof oqHomeHTML === 'function') h += oqHomeHTML();
 
   h += '<div class="train-sec-title">Dein Fortschritt</div>';
   const ts = topicStats();
@@ -2353,6 +2371,7 @@ function renderTrainHome() {
 
   el.innerHTML = h;
   if (typeof dailyWire === 'function') dailyWire(el);
+  if (typeof oqWire === 'function') oqWire(el);
   el.querySelectorAll('[data-act]').forEach(b => b.addEventListener('click', () => {
     const act = b.dataset.act;
     if (act === 'daily') startDailyTraining();
@@ -7755,6 +7774,379 @@ function dailyWeekHTML() {
     '<div class="daily-week">' + cells + '</div>' +
     '<div>' + days + ' von 7 Tagen trainiert · ' + total + ' Karten · Tagesziel ' + goalDays + '×</div>' +
     '<div>Serie aktuell: ' + (streak ? streak + (streak === 1 ? ' Tag' : ' Tage') : '–') + '</div></div>';
+}
+</script>
+<script>
+/* ==================== Eröffnungen festigen: Ideen, Merksätze, Quizze ==================== */
+const OPENING_IDEAS = {
+  italian: { ideas: ['Der Läufer c4 zielt auf f7 – den schwächsten Punkt in Schwarz\' Stellung.', 'Mit c3 und d4 baust du ein starkes Bauernzentrum auf.', 'Entwickle schnell Springer und Läufer und rochiere früh.'], merk: 'Italienisch: Läufer auf f7, dann c3 und d4.' },
+  ruylopez: { ideas: ['Der Läufer b5 setzt den Springer c6 unter Druck – er verteidigt den Bauern e5.', 'Du tauschst nicht sofort: Ziel ist langfristiger Druck auf e5.', 'Nach a6 ziehst du den Läufer nach a4 zurück, rochierst und spielst c3 und d4.'], merk: 'Spanisch: Druck auf e5 über den Springer c6.' },
+  sicilian: { ideas: ['Mit c5 kämpfst du um d4, ohne Weiß\' Zentrum zu spiegeln – die Stellung wird asymmetrisch.', 'Schwarz bekommt die halboffene c-Linie und Gegenspiel am Damenflügel, Weiß hat oft mehr Raum und greift am Königsflügel an.', 'In der Najdorf-Variante verhindert a6 den Zug Sb5 und bereitet b5 vor.'], merk: 'Sizilianisch: c-Linie für Schwarz, Angriff für Weiß.' },
+  french: { ideas: ['Die Bauernkette e6–d5 stützt das Zentrum und ist sehr solide.', 'Schwarz untergräbt Weiß\' Zentrum mit c5 (und später f6).', 'Das Sorgenkind ist der Läufer c8 hinter der Kette – gib ihm früh einen Plan.'], merk: 'Französisch: Kette e6–d5, dann c5 gegen das Zentrum.' },
+  carokann: { ideas: ['Der Bauer c6 stützt d5, ohne den Läufer c8 einzusperren.', 'Der Läufer c8 geht vor e6 heraus – meist nach f5 oder g4.', 'Danach folgt e6: eine robuste Stellung, die wenig anfällig für Fallen ist.'], merk: 'Caro-Kann: erst den Läufer raus, dann e6.' },
+  scandi: { ideas: ['Schwarz greift das Zentrum sofort mit d5 an.', 'Nach exd5 schlägt Schwarz meist mit der Dame zurück oder entwickelt Sf6.', 'Die Dame kommt früh heraus: Entwickle danach zügig, damit Weiß keine Tempi gewinnt.'], merk: 'Skandinavisch: d5 sofort, Dame früh raus, dann zügig entwickeln.' },
+  vienna: { ideas: ['Mit Sc3 bleibt Weiß flexibel: Später folgt f4 oder Lc4.', 'Der Springer c3 kontrolliert d5 und e4 und entwickelt eine Figur.', 'Der Plan f4 greift e5 an und öffnet die f-Linie.'], merk: 'Wiener: erst Sc3, dann f4 oder Lc4.' },
+  qgambit: { ideas: ['Mit c4 lenkst du den Bauern d5 ab und willst das Zentrum erobern.', 'Es ist kein echtes Gambit: Nimmt Schwarz auf c4, holst du den Bauern meist zurück.', 'Entwickle Sc3 und Sf3 und baue mit e3 ein solides Zentrum.'], merk: 'Damengambit: c4 lockt den d-Bauern – der Bauer kommt zurück.' },
+  kingsindian: { ideas: ['Schwarz lässt Weiß ein breites Zentrum bauen und greift es später an.', 'Der Läufer g7 (Fianchetto) wirkt wie ein Geschütz auf der langen Diagonale.', 'Plan: rochieren, e5 oder c5 spielen und mit f5 am Königsflügel angreifen.'], merk: 'Königsindisch: Zentrum überlassen, Lg7, später e5 und f5.' },
+  london: { ideas: ['Der Läufer geht nach f4, bevor e3 ihn einsperrt.', 'Du spielst gegen fast alles denselben Aufbau: d4, Lf4, e3, c3, Sf3, Ld3.', 'Weil der Aufbau fest ist, musst du wenig Theorie lernen.'], merk: 'London: Läufer vor e3 nach f4, dann immer derselbe Aufbau.' },
+  english: { ideas: ['Mit c4 kontrollierst du d5, ohne das Zentrum selbst zu besetzen.', 'Oft folgt g3 und Lg2: Der Läufer wirkt auf der langen Diagonale.', 'Die Eröffnung ist flexibel und kann in viele andere übergehen.'], merk: 'Englisch: c4 und Lg2 – das Zentrum aus der Ferne kontrollieren.' },
+  reti: { ideas: ['Springer f3 und Bauer c4 kontrollieren das Zentrum aus der Ferne.', 'Das Fianchetto mit g3 und Lg2 gibt dem Läufer die lange Diagonale.', 'Das Zentrum besetzt du erst später mit d4 oder e4.'], merk: 'Réti: Springer f3, Fianchetto, Zentrum später.' },
+  giuoco: { ideas: ['Du spiegelst den Aufbau: Läufer c5 und Springer f6.', 'Der Bauer d6 stützt e5 und gibt dem Läufer c8 Raum.', 'Baue ruhig auf und achte auf die Fesselung Lg5.'], merk: 'Giuoco Piano: spiegeln, d6 – ruhig und solide.' },
+  twoknights: { ideas: ['Nach Sg5 antwortest du mit d5! – der Gegenstoß im Zentrum statt passiver Verteidigung.', 'Nach exd5 schlägst du nicht sofort zurück, sondern spielst Sa5 und vertreibst den Läufer.', 'Du gibst einen Bauern her und bekommst dafür schnelle Entwicklung und Druck.'], merk: 'Zweispringerspiel: Sg5 – d5! Gegenstoß statt Verteidigung.' },
+  morphy: { ideas: ['a6 fragt den Läufer sofort, was er vorhat.', 'Nach Ba4 und d3 vertreibt b5 den Läufer weiter.', 'Danach bringst du den Springer nach a5 und schaffst mit c5 Gegenspiel.'], merk: 'Morphy-Verteidigung: a6, dann b5 – den Läufer fragen und vertreiben.' },
+  berlin: { ideas: ['Sf6 greift den Bauern e4 an, statt den Läufer zu fragen.', 'Läufer c5 und Bauer d6 bilden eine solide, gedeckte Aufstellung.', 'Du lässt dich nicht angreifen und wartest auf Fehler.'], merk: 'Berliner Verteidigung: Sf6, Lc5, d6 – alles gedeckt.' },
+  scotch: { ideas: ['Du schlägst auf d4 und nimmst Weiß\' Zentrumsbauern weg.', 'Nach e5 kontert De7 – sie greift den Bauern an und fesselt Weiß\' Entwicklung.', 'Der Springer d5 ist ein starker Vorposten im Zentrum.'], merk: 'Schottisch: auf d4 schlagen, dann De7 und Sd5 gegen e5.' },
+  fourknights: { ideas: ['Mit Lb4 fesselst du den Springer c3, der den Bauern e4 deckt.', 'd6 stützt e5 und macht Platz für den Läufer c8.', 'Tauschst du den Läufer gegen den Springer c3, bekommt Weiß doppelte Bauern.'], merk: 'Vierspringerspiel: Lb4 fesselt Sc3.' },
+  viennagambit: { ideas: ['Gegen f4 spielst du d5! statt passiv zu verteidigen.', 'Nach fxe5 schlägst du mit Sxe4 – der Springer steht aktiv im Zentrum.', 'Deine Figuren kommen schnell ins Spiel.'], merk: 'Wiener Gambit: d5! – im Zentrum zurückschlagen.' },
+  viennabc4: { ideas: ['Nach Lc4 schlägst du mit dem Springer auf e4.', 'Nach Sxe4 folgt d5 – du gewinnst Zeit und baust ein starkes Zentrum auf.', 'Deine Figuren sind aktiv, dein Zentrum ist gesichert.'], merk: 'Wiener Läufervariante: Sxe4, dann d5 – das Zentrum holen.' },
+  kgdeclined: { ideas: ['Du nimmst den Bauern f4 nicht, sondern spielst Lc5.', 'Der Läufer c5 zielt auf f2, und d6 mit Sf6 sichern deine Mitte.', 'Du bleibst solide und kämpfst um das Zentrum.'], merk: 'Königsgambit abgelehnt: Lc5, d6, Sf6 – solide.' },
+  bishopsopening: { ideas: ['c6 und d5 bauen ein starkes Zentrum auf.', 'Der Läufer c4 muss nach b3 zurück – das kostet Weiß Zeit.', 'Danach entwickelst du Ld6 und rochierst.'], merk: 'Läuferspiel: c6 und d5 – Zentrum mit Tempo.' },
+  alapin: { ideas: ['Sf6 greift e4 an und provoziert e5.', 'Der Springer d5 steht zentral; mit cxd4 tauschst du deinen c-Bauern gegen Weiß\' Zentrumsbauern.', 'Danach folgen d6 und Sc6 – du kämpfst gegen das Zentrum.'], merk: 'Alapin: Sf6, Sd5, dann cxd4 und d6.' },
+  qgaccepted: { ideas: ['Du nimmst den Bauern auf c4, hältst ihn aber nicht hartnäckig fest.', 'Entwickle schnell mit Sf6 und e6.', 'Mit c5 greifst du Weiß\' Zentrum an.'], merk: 'Damengambit angenommen: Bauern nehmen, nicht festhalten – c5!' },
+  qgdeclined: { ideas: ['e6 stützt d5; Sf6, Le7 und Sbd7 sind alle gedeckt.', 'Das ist das solide Standardspiel mit wenig Angriffsfläche.', 'Später befreist du den Läufer c8 mit c5 oder e5.'], merk: 'Damengambit abgelehnt: e6, Sf6, Le7 – alles gedeckt.' },
+  slav: { ideas: ['c6 deckt d5, ohne den Läufer c8 einzusperren.', 'Der Läufer c8 darf nach f5 – bevor du e6 spielst.', 'So vermeidest du die enge Struktur des Damengambits.'], merk: 'Slawisch: c6, dann Läufer nach f5.' },
+  londond5: { ideas: ['c5 greift das Zentrum sofort an – das London-System ist dagegen oft zu passiv.', 'Sc6 und e6 bauen eine solide Aufstellung auf.', 'Du musst vor der festen Aufstellung keine Angst haben.'], merk: 'Gegen London: c5 sofort.' },
+  londonqb6: { ideas: ['Db6 greift den Bauern b2 an.', 'Nach Db3 spielst du c4 – der Bauer gewinnt Raum und greift die Dame an.', 'Mit Lf5 gleichst du Weiß\' Läufer aus und bekommst Gegenspiel.'], merk: 'Gegen London: Db6, dann c4 und Lf5.' },
+  trompowsky: { ideas: ['Du ziehst den Springer nach e4 und greifst den Läufer an.', 'Danach baust du das Zentrum mit d5 und c5 auf.', 'Weiß\' Läufer hat schon zweimal gezogen – du bist in der Entwicklung vorn.'], merk: 'Trompowsky: Se4 – dann d5 und c5.' },
+  kidfianchetto: { ideas: ['Du bleibst bei deinem Plan: Lg7, d6, Sbd7.', 'Danach folgt e5 – dein Schlüsselbauer im Zentrum.', 'Rochiere früh und halte die Stellung kompakt.'], merk: 'Königsindisch: Lg7, d6, Sbd7 – dann e5.' },
+  colle: { ideas: ['Du greifst das Zentrum mit c5 und Sc6 an, bevor Weiß seinen Plan umsetzt.', 'Weiß will e4 spielen; mit Druck auf d4 verhinderst du das.', 'Eine solide Aufstellung mit e6 und Sf6.'], merk: 'Colle: c5 und Sc6 – Druck auf d4 vor dem e4-Vorstoß.' },
+  englishe5: { ideas: ['Mit e5 baust du ein Zentrum auf, wie Weiß mit e4 – nur mit einem Zug weniger.', 'Nach g3 spielst du d5, um das Zentrum zu öffnen.', 'Sf6 und Sc6 entwickeln sich aktiv.'], merk: 'Englisch mit e5: Zentrum besetzen, d5 zur rechten Zeit.' },
+  englishc5: { ideas: ['Du spiegelst c5 und entwickelst Sf6 und Sc6.', 'Das Fianchetto mit g6 und Lg7 spiegelt Weiß\' Aufbau.', 'Symmetrische Stellungen sind ruhig und verzeihen kleine Fehler.'], merk: 'Englisch symmetrisch: spiegeln und Lg7.' },
+  englishnf6: { ideas: ['Sf6, e6 und d5 führen dich in vertraute Damengambit-Strukturen.', 'Du nutzt dein Wissen aus dem Damengambit – wenig Neues zu lernen.', 'Le7 und h6 helfen gegen die Fesselung Lg5.'], merk: 'Englisch mit Sf6: e6 und d5 – wie Damengambit abgelehnt.' },
+  retid5: { ideas: ['Sf6 und e6 mit d5 und c5 bauen ein ruhiges, sicheres Zentrum auf.', 'Dein Aufbau funktioniert unabhängig davon, wie Weiß fianchettiert.', 'Entwickle Sc6 und rochiere.'], merk: 'Réti: Sf6, e6, d5 und c5 – ruhig und sicher.' },
+  retic4: { ideas: ['e6 und Sf6 führen in Damengambit-Strukturen.', 'Du sicherst d5 mit e6, sodass c4 nichts bekommt.', 'Später greift c5 das Zentrum an.'], merk: 'Réti mit c4: e6, Sf6 – Damengambit-Struktur.' },
+  retic6: { ideas: ['c6 stützt d5 (wie im Slawischen).', 'Der Läufer c8 geht nach f5, bevor du e6 spielst.', 'Danach folgen e6 und die Springer.'], merk: 'Réti mit c6: Läufer nach f5, dann e6.' }
+};
+if (typeof TRAIN_TOPIC_ICONS !== 'undefined') TRAIN_TOPIC_ICONS['Eröffnungsquiz'] = '🧠';
+
+function oideaKey(card) { return card && card.id && card.id.indexOf('o:') === 0 ? card.id.split(':')[1].replace(/^bk-/, '') : null; }
+function oideaFor(card) { const k = oideaKey(card); return (k && OPENING_IDEAS[k]) || null; }
+function oideaShortHTML(card) {
+  const d = oideaFor(card);
+  return d ? '<br><span style="opacity:0.95;">💡 Idee: ' + escHTML(d.merk) + '</span>' : '';
+}
+function oideaFullHTML(card) {
+  const d = oideaFor(card);
+  if (!d) return '';
+  return '<br>🧭 <strong>Die Ideen dahinter</strong><ul style="margin:4px 0 4px 18px;padding:0;">' + d.ideas.map(x => '<li>' + escHTML(x) + '</li>').join('') + '</ul>🧠 Merksatz: <strong>' + escHTML(d.merk) + '</strong>';
+}
+
+/* ---------- helpers ---------- */
+function oqGameAt(line, n) {
+  const g = new ChessGame({ chess960: false });
+  for (let i = 0; i < n && i < line.length; i++) {
+    const rc = moveStrToRC(line[i]);
+    const f = g.legalMoves(g.turn).find(m => m.from.r === rc.from.r && m.from.c === rc.from.c && m.to.r === rc.to.r && m.to.c === rc.to.c);
+    if (!f) break;
+    g.move({ from: f.from, to: f.to, castle: f.castle, promoteTo: f.promoteTo || 'q' });
+  }
+  return g;
+}
+function oqPick(a, n) { return shuffled(a).slice(0, n); }
+function oqFen(g) { return g.toFEN(false).split(' ').slice(0, 4).join(' '); }
+function oqPool() {
+  const all = getCards().filter(c => c.topic === 'Eröffnungen' && oideaFor(c));
+  const d = loadSRS();
+  const seen = all.filter(c => d.cards[c.id] && d.cards[c.id].seen);
+  return seen.length >= 4 ? seen : all;
+}
+function oqSan(g, uci) {
+  const rc = moveStrToRC(uci);
+  const f = g.legalMoves(g.turn).find(m => m.from.r === rc.from.r && m.from.c === rc.from.c && m.to.r === rc.to.r && m.to.c === rc.to.c);
+  if (!f) return uci;
+  try { return lessonSanDE(g.toSAN(f, g.board[f.from.r][f.from.c])); } catch (e) { return uci; }
+}
+function oqCardBase(id, side, oq) {
+  return { id, topic: 'Eröffnungsquiz', theme: 'Eröffnungsquiz', title: 'Eröffnungsquiz', diff: 'mittel', side, line: [], explanation: '', tip: '', marks: [], variation: '', wrong: '', oq };
+}
+
+/* ---------- facts about a move (for "Warum dieser Zug?") ---------- */
+function oqFacts(g, f) {
+  const piece = g.board[f.from.r][f.from.c];
+  const color = piece.color, enemy = color === 'w' ? 'b' : 'w';
+  const home = color === 'w' ? 7 : 0, pawnHome = color === 'w' ? 6 : 1;
+  const facts = {};
+  facts.castle = !!f.castle;
+  facts.capture = !!f.capture;
+  facts.develop = (piece.type === 'n' || piece.type === 'b') && f.from.r === home && f.to.r !== home;
+  facts.center = piece.type === 'p' && (f.to.r === 3 || f.to.r === 4) && (f.to.c === 3 || f.to.c === 4);
+  facts.queen = piece.type === 'q';
+  facts.free = false;
+  if (piece.type === 'p' && f.from.r === pawnHome && (f.from.c === 3 || f.from.c === 4)) {
+    const bc = f.from.c === 3 ? 2 : 5;
+    const b = g.board[home][bc];
+    facts.free = !!(b && b.type === 'b' && b.color === color);
+  }
+  const snap = snapshot(g);
+  try {
+    g.move({ from: f.from, to: f.to, castle: f.castle, promoteTo: f.promoteTo || 'q' });
+    facts.check = g.inCheck(enemy);
+  } finally { restore(g, snap); }
+  return facts;
+}
+const OQ_STATE = {
+  castle: 'Er rochiert und bringt den König in Sicherheit.',
+  develop: 'Er entwickelt einen Springer oder Läufer von der Grundreihe.',
+  center: 'Er stellt einen Bauern ins Zentrum (d4, e4, d5 oder e5).',
+  free: 'Er macht Platz für den Läufer auf der Grundreihe.',
+  check: 'Er gibt Schach.',
+  capture: 'Er schlägt einen gegnerischen Bauern oder eine Figur.',
+  queen: 'Er zieht die Dame heraus.'
+};
+const OQ_WHY = {
+  castle: 'Rochade: Der König kommt in Sicherheit und der Turm ins Spiel.',
+  develop: 'Entwicklung: Figuren sollen früh ins Spiel kommen, am besten Richtung Zentrum.',
+  center: 'Zentrum: Wer die Mitte kontrolliert, hat mehr Raum für die eigenen Figuren.',
+  free: 'Der Bauernzug öffnet dem Läufer die Diagonale.',
+  check: 'Schach zwingt den Gegner zu einer Antwort.',
+  capture: 'Der Zug schlägt Material.'
+};
+
+/* ---------- build quizzes ---------- */
+function oqBuildWhich() {
+  const pool = oqPool();
+  if (pool.length < 4) return [];
+  const out = [];
+  for (const c of oqPick(pool, 40)) {
+    if (out.length >= 5) break;
+    const g = oqGameAt(c.line, c.line.length);
+    const full = oqFen(g);
+    const others = pool.filter(o => o.id !== c.id && !(o.line.length <= c.line.length ? c.line.slice(0, o.line.length).join() === o.line.join() : o.line.slice(0, c.line.length).join() === c.line.join()) && oqFen(oqGameAt(o.line, o.line.length)) !== full);
+    const names = [...new Set(others.map(o => o.title))];
+    if (names.length < 2 || out.some(x => x.oq.answer === c.title)) continue;
+    const wrong = oqPick(names.filter(n => n !== c.title), 2);
+    if (wrong.length < 2) continue;
+    const options = shuffled([c.title].concat(wrong));
+    out.push(oqCardBase('oq:w' + out.length, c.side, { kind: 'choice', q: '🔎 <strong>Welche Eröffnung ist das?</strong><br>Die Stellung nach den Zügen der Eröffnung. Du bist ' + (c.side === 'w' ? 'Weiß' : 'Schwarz') + '.', options, correct: options.indexOf(c.title), answer: c.title, line: c.line.slice(), lineCard: c, why: oideaFullHTML(c) }));
+  }
+  return out;
+}
+function oqBuildWhy() {
+  const pool = oqPool();
+  const out = [];
+  for (const c of oqPick(pool, 60)) {
+    if (out.length >= 5) break;
+    const idxs = [];
+    for (let i = 0; i < c.line.length; i++) { const g = oqGameAt(c.line, i); if (g.turn === c.side && i >= 1) idxs.push(i); }
+    if (!idxs.length) continue;
+    const i = oqPick(idxs, 1)[0];
+    const g = oqGameAt(c.line, i);
+    const rc = moveStrToRC(c.line[i]);
+    const f = g.legalMoves(g.turn).find(m => m.from.r === rc.from.r && m.from.c === rc.from.c && m.to.r === rc.to.r && m.to.c === rc.to.c);
+    if (!f) continue;
+    const facts = oqFacts(g, f);
+    const trueKeys = ['castle', 'develop', 'free', 'center', 'check'].filter(k => facts[k]);
+    const falseKeys = ['check', 'capture', 'castle', 'develop', 'center', 'queen', 'free'].filter(k => !facts[k]);
+    if (!trueKeys.length || falseKeys.length < 2) continue;
+    const ck = trueKeys[0];
+    const wk = oqPick(falseKeys, 2);
+    const keys = shuffled([ck].concat(wk));
+    const san = oqSan(g, c.line[i]);
+    out.push(oqCardBase('oq:y' + out.length, c.side, { kind: 'choice', q: '❓ <strong>Warum ' + escHTML(san) + '?</strong><br>' + escHTML(c.title) + ' – welche Aussage trifft auf diesen Zug zu?', options: keys.map(k => OQ_STATE[k]), correct: keys.indexOf(ck), answer: OQ_STATE[ck], line: c.line.slice(0, i), why: '<br>' + OQ_WHY[ck] + (oideaFor(c) ? '<br>🧠 Merksatz: <strong>' + escHTML(oideaFor(c).merk) + '</strong>' : ''), arrow: f }));
+  }
+  return out;
+}
+function oqBuildIdea() {
+  const pool = oqPool();
+  const out = [];
+  const keys = [...new Set(pool.map(oideaKey))];
+  if (keys.length < 4) return [];
+  for (const c of oqPick(pool, 40)) {
+    if (out.length >= 5) break;
+    const k = oideaKey(c), d = OPENING_IDEAS[k];
+    if (out.some(x => x.oq.key === k)) continue;
+    const wrong = oqPick(keys.filter(x => x !== k && OPENING_IDEAS[x].ideas[0] !== d.ideas[0]), 2);
+    if (wrong.length < 2) continue;
+    const options = shuffled([d.ideas[0]].concat(wrong.map(x => OPENING_IDEAS[x].ideas[0])));
+    out.push(oqCardBase('oq:i' + out.length, c.side, { kind: 'choice', key: k, q: '💭 <strong>Was ist die Idee?</strong><br>' + escHTML(c.title) + ' – welche Aussage gehört zu dieser Eröffnung?', options, correct: options.indexOf(d.ideas[0]), answer: d.ideas[0], line: c.line.slice(), why: oideaFullHTML(c) }));
+  }
+  return out;
+}
+function oqBuildDev() {
+  const pool = oqPool().filter(c => c.line.length >= 6);
+  const out = [];
+  for (const c of oqPick(pool, 3)) out.push(oqCardBase('oq:d' + out.length, c.side, { kind: 'dev', lineCard: c }));
+  return out;
+}
+function startOpeningQuiz(kind) {
+  if (state.train) return;
+  let cards = [];
+  if (kind === 'which') cards = oqBuildWhich();
+  else if (kind === 'why') cards = oqBuildWhy();
+  else if (kind === 'idea') cards = oqBuildIdea();
+  else if (kind === 'dev') {
+    if (typeof stockfishBroken !== 'undefined' && stockfishBroken) { window.alert('Für diese Übung braucht die App den Stockfish-Motor. Er ist gerade nicht verfügbar.'); return; }
+    cards = oqBuildDev();
+  }
+  if (!cards.length) { window.alert('Dafür brauche ich mindestens ein paar gelernte Eröffnungen. Lerne zuerst einige Eröffnungs-Karten im Lernpfad.'); return; }
+  const dict = {}; cards.forEach(c => { dict[c.id] = c; });
+  startTrainSession('oquiz', cards.map(c => c.id), false, { rvCards: dict });
+}
+
+/* ---------- session hooks ---------- */
+function oqStartGame(card) {
+  const o = card.oq;
+  if (o.kind === 'choice') return oqGameAt(o.line, o.line.length);
+  return oqGameAt([], 0);
+}
+function oqChoiceHTML(card) {
+  const o = card.oq;
+  return o.q + '<div class="oq-opts">' + o.options.map((t, i) => '<button class="oq-opt" data-oqa="' + i + '">' + escHTML(t) + '</button>').join('') + '</div>';
+}
+function oqBegin() {
+  const t = state.train, card = t.card, o = card.oq, el = trainElements();
+  t.oqs = { done: false, busy: false, tries: 0 };
+  document.getElementById('trainCopyBtn').style.display = 'none';
+  el.prog.textContent = 'Frage ' + (t.pos + 1) + ' von ' + t.queue.length + ' · 🧠 Eröffnungsquiz';
+  document.getElementById('statusBar').textContent = '🧠 Eröffnungsquiz';
+  if (o.kind === 'choice') {
+    el.sol.style.display = 'none'; el.next.style.display = 'none';
+    el.text.innerHTML = oqChoiceHTML(card);
+    (el.text.querySelectorAll ? el.text.querySelectorAll('[data-oqa]') : []).forEach(b => b.addEventListener('click', () => oqAnswer(+b.dataset.oqa)));
+    if (o.arrow) { /* the move is asked for in words only */ }
+    return;
+  }
+  oqDevBegin();
+}
+function oqAnswer(i) {
+  const t = state.train; if (!t || !t.card.oq || t.oqs.done) return;
+  const card = t.card, o = card.oq, el = trainElements();
+  t.oqs.done = true;
+  const ok = i === o.correct;
+  t.results[card.id] = ok;
+  el.text.querySelectorAll('[data-oqa]').forEach(b => {
+    const k = +b.dataset.oqa; b.disabled = true;
+    if (k === o.correct) b.classList.add('ok'); else if (k === i) b.classList.add('bad');
+  });
+  const head = ok ? '✅ Richtig!' : '❌ Nicht ganz – richtig ist: <strong>' + escHTML(o.answer) + '</strong>';
+  el.text.innerHTML += '<div class="oq-fb">' + head + (o.why || '') + '</div>';
+  if (o.arrow) { const g = oqGameAt(o.line, o.line.length); state.game = g; render(); drawBoardArrow(o.arrow.from, o.arrow.to, 'green'); }
+  t.awaitingNext = true;
+  el.next.textContent = (t.pos + 1 >= t.queue.length) ? 'Fertig ✓' : 'Weiter →';
+  el.next.style.display = 'block';
+}
+
+/* ---- "Gegner weicht ab" ---- */
+async function oqDevBegin() {
+  const t = state.train, card = t.card, o = card.oq, el = trainElements(), token = t.token;
+  el.sol.style.display = 'none'; el.next.style.display = 'none';
+  el.text.innerHTML = '🔀 <strong>Gegner weicht ab</strong><br>⏳ Ich suche eine sinnvolle Abweichung …';
+  const c = o.lineCard;
+  const idxs = [];
+  for (let i = 2; i < c.line.length; i++) { if (oqGameAt(c.line, i).turn !== c.side) idxs.push(i); }
+  let found = null;
+  for (const i of shuffled(idxs)) {
+    const g = oqGameAt(c.line, i);
+    const list = await stuckAnalyse(g, 4, 350);
+    if (state.train !== t || t.token !== token) return;
+    if (!list || list.length < 2) continue;
+    const best = list[0].score;
+    const alt = list.find(x => x.move !== c.line[i] && x.score >= best - 60 && x.score > -200);
+    if (alt) { found = { i, alt }; break; }
+  }
+  if (!found) {
+    el.text.innerHTML = '🔀 Für diese Eröffnung habe ich keine sinnvolle Abweichung gefunden – die Frage zählt als bestanden.';
+    t.results[card.id] = true; t.oqs.done = true; t.awaitingNext = true;
+    el.next.textContent = (t.pos + 1 >= t.queue.length) ? 'Fertig ✓' : 'Weiter →'; el.next.style.display = 'block';
+    return;
+  }
+  const line = c.line.slice(0, found.i).concat([found.alt.move]);
+  const g = oqGameAt(line, line.length);
+  const bookSan = oqSan(oqGameAt(c.line, found.i), c.line[found.i]);
+  const altSan = oqSan(oqGameAt(c.line, found.i), found.alt.move);
+  state.game = g; state.playerColor = c.side; state.lastMove = null; state.selected = null; state.legalForSelected = [];
+  o.dev = { line, bookSan, altSan };
+  render();
+  const top = await stuckAnalyse(g, 4, 500);
+  if (state.train !== t || t.token !== token) return;
+  o.dev.top = top;
+  el.sol.style.display = 'block';
+  el.text.innerHTML = '🔀 <strong>Der Gegner weicht ab!</strong><br>' + escHTML(c.title) + ': Statt <strong>' + escHTML(bookSan) + '</strong> spielt er <strong>' + escHTML(altSan) + '</strong> – ein vernünftiger, aber anderer Zug. Was spielst du? Denk an die Ideen der Eröffnung.' + (oideaFor(c) ? '<br><span style="opacity:0.9;">💡 ' + escHTML(oideaFor(c).merk) + '</span>' : '');
+}
+async function oqMove(move) {
+  const t = state.train, card = t.card, o = card.oq, el = trainElements();
+  if (o.kind !== 'dev' || !o.dev || !o.dev.top || t.oqs.busy || t.oqs.done) return;
+  const g = state.game;
+  state.selected = null; state.legalForSelected = [];
+  const f = g.legalMoves(g.turn).find(m => m.from.r === move.from.r && m.from.c === move.from.c && m.to.r === move.to.r && m.to.c === move.to.c);
+  if (!f) { render(); return; }
+  f.promoteTo = move.promoteTo || f.promoteTo || 'q';
+  t.oqs.busy = true;
+  const token = t.token;
+  const uci = sqName(f.from.r, f.from.c) + sqName(f.to.r, f.to.c) + (f.promoteTo && f.piece === 'p' ? '' : '');
+  const top = o.dev.top, best = top[0].score;
+  let sc = null;
+  const hit = top.find(x => x.move.slice(0, 4) === uci);
+  if (hit) sc = hit.score;
+  else {
+    const snap = snapshot(g);
+    try {
+      g.move({ from: f.from, to: f.to, castle: f.castle, promoteTo: f.promoteTo });
+      const l = await stuckAnalyse(g, 1, 450);
+      if (l && l.length) sc = -l[0].score;
+    } finally { restore(g, snap); }
+  }
+  if (state.train !== t || t.token !== token) return;
+  const ok = sc !== null && sc >= best - 80;
+  const bestSan = oqSan(g, top[0].move);
+  const mySan = oqSan(g, uci);
+  t.results[card.id] = ok; t.oqs.done = true; t.oqs.busy = false;
+  g.move({ from: f.from, to: f.to, castle: f.castle, promoteTo: f.promoteTo });
+  state.lastMove = { from: f.from, to: f.to };
+  render();
+  const rc = moveStrToRC(top[0].move);
+  clearBoardArrows();
+  if (!ok) { drawBoardArrow(rc.from, rc.to, 'green'); }
+  el.text.innerHTML = (ok ? '✅ <strong>Gut gespielt!</strong> ' + escHTML(mySan) + ' ist eine vernünftige Antwort.' : '❌ <strong>' + escHTML(mySan) + '</strong> ist hier nicht ideal – Stockfish bevorzugt <strong>' + escHTML(bestSan) + '</strong> (grüner Pfeil).') +
+    '<br><span style="opacity:0.9;">Weicht der Gegner ab, hilft es, auf die Ideen der Eröffnung zu achten: Zentrum, Entwicklung, Sicherheit.</span>' + oideaFullHTML(o.lineCard);
+  t.awaitingNext = true; el.sol.style.display = 'none';
+  el.next.textContent = (t.pos + 1 >= t.queue.length) ? 'Fertig ✓' : 'Weiter →'; el.next.style.display = 'block';
+  document.getElementById('statusBar').textContent = ok ? '✅ Gut' : '📚 Merken';
+}
+function oqReveal() {
+  const t = state.train, card = t.card, o = card.oq, el = trainElements();
+  if (!o.dev || !o.dev.top || t.oqs.done) return;
+  const rc = moveStrToRC(o.dev.top[0].move);
+  clearBoardArrows(); drawBoardArrow(rc.from, rc.to, 'green');
+  t.hinted = true;
+  t.results[card.id] = false; t.oqs.done = true;
+  el.text.innerHTML = '💡 Ein guter Zug ist <strong>' + escHTML(oqSan(state.game, o.dev.top[0].move)) + '</strong> (grüner Pfeil).' + oideaFullHTML(o.lineCard);
+  t.awaitingNext = true; el.sol.style.display = 'none';
+  el.next.textContent = (t.pos + 1 >= t.queue.length) ? 'Fertig ✓' : 'Weiter →'; el.next.style.display = 'block';
+}
+
+/* ---------- home screen section + ideas list ---------- */
+function oqHomeHTML() {
+  return '<div class="train-sec-title">🧠 Eröffnungen festigen</div>' +
+    '<div class="train-legend">Kurze Übungen, die die Ideen hinter den Zügen trainieren (5 Fragen, ohne Einfluss auf den Zeitplan).</div>' +
+    '<div class="oq-grid">' +
+    '<button class="oq-btn" data-oq="which">🔎 Welche Eröffnung ist das?</button>' +
+    '<button class="oq-btn" data-oq="why">❓ Warum dieser Zug?</button>' +
+    '<button class="oq-btn" data-oq="idea">💭 Was ist die Idee?</button>' +
+    '<button class="oq-btn" data-oq="dev">🔀 Gegner weicht ab</button>' +
+    '<button class="oq-btn wide" data-oq="ideas">📚 Ideen & Merksätze nachlesen</button></div>';
+}
+function oqWire(el) {
+  el.querySelectorAll('[data-oq]').forEach(b => b.addEventListener('click', () => {
+    const k = b.dataset.oq;
+    if (k === 'ideas') { state.trainView = 'ideas'; renderTrainHome(); } else startOpeningQuiz(k);
+  }));
+}
+function renderIdeasView(el) {
+  let h = '<button class="train-more" data-oqback="1">← Zurück zum Training</button>';
+  h += '<div class="train-sec-title">📚 Ideen & Merksätze</div><div class="train-legend">Tippe eine Eröffnung an. Wenn du die Idee verstehst, brauchst du weniger auswendig zu lernen.</div>';
+  const row = (name, d) => '<details class="cheat"><summary>' + escHTML(name) + '</summary><div class="cheat-body"><ul style="margin:0 0 6px 18px;padding:0;">' + d.ideas.map(x => '<li>' + escHTML(x) + '</li>').join('') + '</ul><div class="cheat-tip">🧠 ' + escHTML(d.merk) + '</div></div></details>';
+  const W = OPENINGS.filter(o => !o.fromBlack && OPENING_SIDE[o.id] === 'w' && OPENING_IDEAS[o.id]);
+  const B = OPENINGS.filter(o => !o.fromBlack && OPENING_SIDE[o.id] === 'b' && OPENING_IDEAS[o.id]);
+  h += '<div class="train-sec-title">⚪ Mit Weiß</div>' + W.map(o => row(o.name, OPENING_IDEAS[o.id])).join('');
+  h += '<div class="train-sec-title">⚫ Mit Schwarz</div>' + B.map(o => row(o.name, OPENING_IDEAS[o.id])).join('');
+  h += '<div class="train-sec-title">⚫ Schwarz gegen …</div>' + BLACK_LINES.filter(b => OPENING_IDEAS[b.id]).map(b => row(b.name, OPENING_IDEAS[b.id])).join('');
+  el.innerHTML = h;
+  el.querySelectorAll('[data-oqback]').forEach(b => b.addEventListener('click', () => { state.trainView = null; renderTrainHome(); }));
+}
+function oqSummaryHTML(sum) {
+  return '<div class="train-summary"><strong>🧠 Eröffnungsquiz: ' + sum.passed + ' von ' + sum.total + ' richtig.</strong><br>' +
+    (sum.passed === sum.total ? 'Stark – die Ideen sitzen!' : 'Lies die Ideen noch einmal nach (📚) und versuche es gleich noch einmal.') + '</div>';
 }
 </script>
 <script>
